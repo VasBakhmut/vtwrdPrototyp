@@ -68,6 +68,9 @@
 /* Keep grid children shrinkable on laptops; never crop the summary column. */
 .planner-refined .planner-shell>*,.planner-refined .planner-canvas>*{min-width:0}
 .planner-refined .planner-summary{overflow-wrap:anywhere}
+.layout-diagram{display:grid;align-items:end;gap:0;width:100%;height:150px;padding:10px;background:#e9e6df;color:#6c7163;overflow:hidden}
+.layout-diagram .bay-diagram{width:100%;height:100%;min-width:0;max-height:180px}
+.selected-section-preview .layout-diagram{height:180px}
 @media(max-width:900px){
  .planner-refined.estimate-visible{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
  .planner-refined.estimate-visible .planner-summary{position:static;max-height:none;overflow:visible;box-shadow:none;margin:0 .7rem;padding:1rem;border:1px solid var(--line)}

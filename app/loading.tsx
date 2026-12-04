@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main" className="route-loading" aria-busy="true"><p role="status">Loading your page…</p><div className="route-loading-hero"/><div className="route-loading-cards"><i/><i/><i/></div></main>}

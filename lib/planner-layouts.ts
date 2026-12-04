@@ -1,6 +1,14 @@
 export type BayKind = "double" | "long" | "drawers" | "shelves" | "shoes" | "hanging-shoes" | "hanging-drawers" | "low-shoes";
 export type ShelfSpacing = "even" | "tall-bottom" | "tall-middle";
-export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing };
+/** `width` is an optional custom clear width (mm) for a non-drawer section; without it the section shares the leftover space. */
+export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing; width?: number };
+export const BAY_MIN_WIDTH = 350, BAY_MAX_WIDTH = 1000;
+/** Standard clear depths offered in the planner (mm). Anything else is entered as a custom value. */
+export const STANDARD_DEPTHS = [
+  { mm: 445, note: "Shelves & pantry" },
+  { mm: 520, note: "Recommended" },
+  { mm: 600, note: "Deep wardrobe" },
+] as const;
 export type StorageStyle = "wardrobe" | "pantry" | "garage";
 export type LayoutPreset = { id: string; name: string; description: string; bays: Bay[] };
 export const bayNames: Record<BayKind, string> = {
@@ -40,7 +48,7 @@ export function uprightDepth(bays:Bay[],room:string,y:number,depth:number):numbe
 export function validBay(value:unknown,room?:string):value is Bay{
   if(!value||typeof value!=="object")return false;
   const b=value as Bay;
-  return Object.hasOwn(bayNames,b.kind)&&(!room||kindsForRoom(room).includes(b.kind))&&Number.isInteger(b.shelves)&&b.shelves>=0&&b.shelves<=maxShelves(b.kind)&&(b.spacing===undefined||["even","tall-bottom","tall-middle"].includes(b.spacing));
+  return Object.hasOwn(bayNames,b.kind)&&(!room||kindsForRoom(room).includes(b.kind))&&Number.isInteger(b.shelves)&&b.shelves>=0&&b.shelves<=maxShelves(b.kind)&&(b.spacing===undefined||["even","tall-bottom","tall-middle"].includes(b.spacing))&&(b.width===undefined||(!hasDrawers(b.kind)&&Number.isFinite(b.width)&&b.width>=BAY_MIN_WIDTH&&b.width<=BAY_MAX_WIDTH));
 }
 export function supportDepth(depth:number){return Math.min(290,depth);}
 export const pantryPresets: LayoutPreset[] = [
@@ -79,16 +87,20 @@ export function shelfLevels(bay:Bay,height:number): number[] {
 export function defaultBay(kind: BayKind): Bay { return {kind,shelves:kind==="hanging-shoes"?2:kind==="low-shoes"?3:kind === "drawers" ? 2 : kind === "shelves" ? 5 : kind === "shoes" ? 6 : 0}; }
 // Preview dimensions only. Supplier costs are deliberately not exposed to the browser.
 export function bayWidths(bays: Bay[], width: number): number[] {
-  const drawerCount = bays.filter(b => hasDrawers(b.kind)).length;
   const drawerWidth = 508;
-  const otherCount = bays.length - drawerCount;
-  const remaining = width - 16 * (bays.length + 1) - drawerCount * drawerWidth;
-  return bays.map(b => hasDrawers(b.kind) ? drawerWidth : remaining / Math.max(1, otherCount));
+  const fixed = (b: Bay) => hasDrawers(b.kind) ? drawerWidth : b.width;
+  const used = bays.reduce((n, b) => n + (fixed(b) ?? 0), 0);
+  const flexible = bays.filter(b => fixed(b) === undefined).length;
+  const remaining = width - 16 * (bays.length + 1) - used;
+  return bays.map(b => fixed(b) ?? remaining / Math.max(1, flexible));
 }
 export function layoutFits(bays: Bay[], width: number) {
   if(!Number.isFinite(width)||bays.length===0||bays.length>8||!bays.every(b=>validBay(b)))return false;
   const widths = bayWidths(bays,width);
-  return widths.every(w => w >= 350 && w <= 1000) && (bays.some(b => !hasDrawers(b.kind)) || Math.abs(width - (bays.length * 508 + 16 * (bays.length + 1))) < .01);
+  // Some section must stay flexible to take up the leftover space, unless the fixed widths already fill the wall exactly.
+  const hasFlexible = bays.some(b => !hasDrawers(b.kind) && b.width === undefined);
+  const fixedTotal = bays.reduce((n, b) => n + (hasDrawers(b.kind) ? 508 : (b.width ?? 0)), 0) + 16 * (bays.length + 1);
+  return widths.every(w => w >= BAY_MIN_WIDTH && w <= BAY_MAX_WIDTH) && (hasFlexible || Math.abs(width - fixedTotal) < .5);
 }
 export function fitPreset(bays: Bay[], width: number, extra?: Bay): Bay[] {
   let result = bays.map(b => ({...b}));
@@ -103,15 +115,29 @@ export function defaultRun(room:string,width:number): Bay[] {
   const count=Math.max(1,Math.min(8,Math.ceil((width-16)/1016)));
   return Array.from({length:count},()=>({...defaultRoomBay(room)}));
 }
-export type Design={room:string;shape:string;width:number;wallB:number;height:number;depth:number;finish:string;doors:string;layout:string;bays:Bay[];leftBays?:Bay[];rightBays?:Bay[]};
+/** Build-out: a cabinet that stands against a flat wall and projects into the room, with its own side panels. */
+export const BUILD_OUT={depth:600,minWidth:1000,maxWidth:3500} as const;
+export type Design={room:string;shape:string;width:number;wallB:number;wallC?:number;height:number;depth:number;depthB?:number;depthC?:number;finish:string;doors:string;layout:string;bays:Bay[];leftBays?:Bay[];rightBays?:Bay[]};
 export function isOpenRoom(room:string):boolean {return room==="Walk-in robe"||room==="Walk-in pantry";}
 export function normaliseFront(design:Design):Design {return isOpenRoom(design.room)?{...design,doors:"Open wardrobe"}:design;}
 export type Wall = "back" | "left" | "right";
+// Wall-mounted shelf ends use a short cleat, not a floor-height partition.
+// Side runs join the rear shelf at opposite ends because of their rotations.
+export function boundaryUsesCleat(bays:Bay[],wall:Wall,boundary:number):boolean {
+  const end=boundary===0||boundary===bays.length;
+  const junction=wall==='left'&&boundary===bays.length||wall==='right'&&boundary===0;
+  const adjacent=bays[boundary===0?0:bays.length-1];
+  return end&&!junction&&!!adjacent&&!hasDrawers(adjacent.kind)&&!['low-shoes','shoes'].includes(adjacent.kind);
+}
+// Face sizes from supplied manufacturing examples; fixing is confirmed at measure.
+export function wallCleatFace(room:string){return storageStyle(room)==='wardrobe'?80:65;}
 export function selectedBayIndex(selected:number,count:number):number {
   if(count<=0)return -1;
   return Number.isInteger(selected)?Math.max(0,Math.min(selected,count-1)):0;
 }
-export function runWidth(design:Design,wall:Wall):number {return wall==="back"?design.width:Math.max(350,design.wallB-Math.min(445,design.depth));}
+/** Clear depth of one wall run. Left (B) and right (C) default to the back wall (A) depth. */
+export function wallDepth(design:Design,wall:Wall):number {return wall==='left'?design.depthB??design.depth:wall==='right'?design.depthC??design.depth:design.depth;}
+export function runWidth(design:Design,wall:Wall):number {return wall==="back"?design.width:Math.max(350,(wall==="right"?(design.wallC??design.wallB):design.wallB)-Math.min(445,design.depth));}
 export function getRun(design:Design,wall:Wall):Bay[]{
   if(wall==="back")return design.bays;
   const stored=wall==="left"?design.leftBays:design.rightBays;
@@ -125,13 +151,17 @@ export function countsForDesign(design:Design){return activeWalls(design.shape).
 export function readSavedDesign(value:unknown):Design|null{
   if(!value||typeof value!=="object")return null;
   const d=value as Design;
-  if(!["Walk-in robe","Built-in wardrobe","Walk-in pantry","Reach-in or niche","Garage storage"].includes(d.room)||!["Straight","L-shaped","U-shaped"].includes(d.shape))return null;
+  if(d.wallC!==undefined&&(!Number.isFinite(d.wallC)||d.wallC<1000||d.wallC>6000))return null;
+  if(!["Walk-in robe","Built-in wardrobe","Build-out","Walk-in pantry","Reach-in or niche","Garage storage"].includes(d.room)||!["Straight","L-shaped","U-shaped"].includes(d.shape))return null;
   if(![d.width,d.wallB,d.height,d.depth].every(Number.isFinite)||d.width<900||d.width>6000||d.wallB<1000||d.wallB>6000||d.height<1800||d.height>3000||d.depth<445||d.depth>900)return null;
   if(!["Classic White","Prime Oak","Walnut","Charcoal"].includes(d.finish)||!["Open wardrobe","Mirrored sliding","Timber-look sliding","Hinged"].includes(d.doors)||typeof d.layout!=="string")return null;
-  if(["Built-in wardrobe","Reach-in or niche"].includes(d.room)&&d.shape!=="Straight")return null;
+  if(["Built-in wardrobe","Build-out","Reach-in or niche"].includes(d.room)&&d.shape!=="Straight")return null;
+  for(const extra of [d.depthB,d.depthC])if(extra!==undefined&&(!Number.isFinite(extra)||extra<445||extra>900))return null;
+  if(d.room==="Build-out"&&(d.depth!==BUILD_OUT.depth||d.width<BUILD_OUT.minWidth||d.width>BUILD_OUT.maxWidth))return null;
   const isRun=(run:unknown):run is Bay[]=>Array.isArray(run)&&run.length>0&&run.length<=8&&run.every(b=>validBay(b,d.room));
   if(!isRun(d.bays)||(d.leftBays!==undefined&&!isRun(d.leftBays))||(d.rightBays!==undefined&&!isRun(d.rightBays)))return null;
   const copy=structuredClone(d);
+  copy.wallC??=copy.wallB;
   for(const run of [copy.bays,copy.leftBays,copy.rightBays])run?.forEach(b=>{if(!supportsSpacing(b.kind))delete b.spacing;});
   return normaliseFront(copy);
 }

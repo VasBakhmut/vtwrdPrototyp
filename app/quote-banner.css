@@ -1,0 +1,18 @@
+/* Compact quote invitation, immediately before the service-area panel. */
+.final-cta.quote-banner{position:relative;z-index:2;isolation:isolate;overflow:hidden;margin:20px 4.4vw -30px;padding:30px 32px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr) auto;align-items:center;gap:28px;background:var(--olive);border-radius:12px;box-shadow:0 8px 22px #1e1e1c12}
+.quote-banner:before{content:"";position:absolute;z-index:-1;inset:0 0 0 45%;background:url('/images/hero-warm-oak-v3.webp') right 30%/cover no-repeat;opacity:.13;mix-blend-mode:luminosity;mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none}
+.quote-banner+.service-region-reference.section{margin-block:0;padding-top:62px;border-radius:0}
+.quote-banner .eyebrow{margin:0 0 12px;font-size:10px}
+.quote-banner .quote-banner-copy h2{font-size:clamp(28px,2.7vw,40px);line-height:1.06;letter-spacing:-.035em;margin:0 0 12px;max-width:480px}
+.quote-banner .quote-banner-copy>p:last-child{font-size:13px;line-height:1.5;margin:0;max-width:460px;color:#eeeee8}
+.quote-banner-points{list-style:none;border-left:1px solid #ffffff38;margin:0;padding:8px 0 8px 24px;display:grid;gap:12px}
+.quote-banner-points li{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.45}
+.quote-banner-points svg{width:16px;height:16px;flex:none;margin-top:1px;color:#d6ddcc}
+.quote-banner .quote-banner-action .button{background:var(--mineral);color:var(--olive);border-color:var(--mineral);font-size:12px;gap:16px;white-space:nowrap;padding:12px 16px;min-height:48px}
+.quote-banner .quote-banner-action .button:hover{background:#fff;border-color:#fff}
+@media(max-width:1050px){.final-cta.quote-banner{grid-template-columns:1.3fr 1fr;gap:24px}.quote-banner-action{grid-column:1/-1}.quote-banner .quote-banner-action .button{width:max-content}}
+@media(max-width:600px){.final-cta.quote-banner{margin:20px 20px -20px;padding:26px 24px;grid-template-columns:1fr;gap:22px}.quote-banner:before{left:15%}.quote-banner+.service-region-reference.section{padding-top:48px}.quote-banner .quote-banner-copy h2{font-size:30px}.quote-banner-points{padding:20px 0 0;border-left:0;border-top:1px solid #ffffff38;gap:10px}.quote-banner .quote-banner-action .button{width:100%;white-space:normal;justify-content:space-between}.quote-banner .quote-banner-copy>p:last-child{font-size:14px}}
+
+/* The quote page is the destination of this banner, so it is not repeated there. */
+body:has(.quote-v2)>.site-closing>.quote-banner{display:none}
+body:has(.quote-v2)>.site-closing>.service-region-reference.section{padding-top:32px}

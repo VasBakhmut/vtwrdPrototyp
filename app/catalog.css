@@ -1,0 +1,43 @@
+/* Shared product catalogue (Ready layouts, Sliding doors) and the one product card used everywhere. */
+.pcat{padding:48px 4.4vw 24px}
+.collection-page .pcat{padding-inline:0}
+.pcat-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.pcat-filters{display:flex;gap:8px;flex-wrap:wrap}
+.pcat-filters button{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:transparent;font-size:14px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.pcat-filters button span{font-size:11px;opacity:.65}
+.pcat-filters button:hover{border-color:var(--olive)}
+.pcat-filters button[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.pcat-sort{display:flex;align-items:center;gap:10px;font-size:13px;color:#55564e}
+.pcat-sort select{min-height:44px;padding:0 34px 0 12px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231e1e1c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;font-size:14px;color:var(--timber);cursor:pointer}
+.pcat-count{margin:18px 0 20px;font-size:13px;color:#66675e}
+.pcat-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
+.pcat-grid>li{display:flex;min-width:0}
+
+/* Product card: fixed image ratio, fixed text zones, price + button pinned to the bottom so every card lines up */
+.pc{display:flex;flex-direction:column;width:100%;background:#faf9f6;border:1px solid var(--line);transition:border-color .25s,box-shadow .25s}
+.pc:hover{border-color:var(--stone);box-shadow:0 12px 30px #1e1e1c14}
+.pc-media{position:relative;display:block;aspect-ratio:4/3;background:#e9e6df;overflow:hidden}
+.pc-media img{object-fit:cover;transition:transform .5s ease}
+.pc:hover .pc-media img{transform:scale(1.035)}
+.pc-badge{position:absolute;left:12px;top:12px;background:#fff;color:var(--timber);padding:5px 10px;font-size:11px;letter-spacing:.06em}
+.pc-tag{position:absolute;left:12px;bottom:12px;background:#ffffffe6;padding:4px 8px;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase}
+.pc-body{display:flex;flex-direction:column;flex:1;padding:20px 20px 18px}
+.pc-kicker{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#66675e}
+.pc-body h3{font:400 clamp(22px,1.9vw,26px)/1.18 var(--display);letter-spacing:-.025em;margin:0 0 10px}
+.pc-body h3 a:hover{text-decoration:underline;text-underline-offset:4px}
+.pc-desc{margin:0 0 14px;font-size:14px;line-height:1.55;color:#44453d;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1 0 auto}
+.pc-chips{list-style:none;margin:0 0 18px;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.pc-chips li{padding:4px 9px;border:1px solid var(--line);background:#fff;font-size:11.5px;color:#44453d}
+.pc-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pc-price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pc-price small{font-size:12px;color:#66675e}
+.pc-price strong{font:400 24px/1 var(--display);letter-spacing:-.02em}
+.pc-price span{font-size:11px;color:#66675e}
+.pc-cta{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;background:var(--olive);color:#fff;font-size:13px;white-space:nowrap;transition:background .2s}
+.pc-cta:hover{background:var(--olive-dark)}.pc-cta svg{transition:transform .2s}.pc-cta:hover svg{transform:translateX(3px)}
+
+/* Related products on a product page use the same card shape */
+.ps-related-grid .pc{height:100%}
+
+@media(max-width:1050px){.pcat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pcat{padding:32px 20px 16px}.pcat-grid{grid-template-columns:1fr}.pcat-toolbar{align-items:stretch}.pcat-sort{justify-content:space-between}.pcat-sort select{flex:1;max-width:240px}.pc-body h3{min-height:0}}

@@ -1,0 +1,43 @@
+/* Planner layout (desktop): steps stay in a left sidebar as a vertical stepper with a progress bar,
+   and the right summary panel is about 70% wider. Loaded after the other planner stylesheets so it only
+   re-arranges the shell; the controls and the 3D scene are unchanged. Phones keep the stacked layout. */
+@media(min-width:901px){
+  .planner-refined .planner-shell{grid-template-columns:clamp(168px,12.8vw,189px) minmax(0,1fr) clamp(320px,30vw,442px)}
+  .planner-refined .planner-shell.editing-layout{grid-template-columns:clamp(168px,12.8vw,189px) minmax(0,1fr) clamp(330px,31vw,460px)}
+  .planner-refined .planner-canvas{grid-template-columns:clamp(240px,20vw,280px) minmax(0,1fr)}
+
+  .planner-refined .planner-steps{display:flex;flex-direction:column;padding:22px 16px 18px;overflow-y:auto}
+  .planner-refined .planner-steps>h2{font-size:22px;line-height:1.15;margin:0 0 6px}
+  .planner-refined .planner-steps>p{font-size:12px;line-height:1.5;margin:0 0 14px;color:#5d5f55}
+
+  .planner-refined .steps-progress{height:4px;border-radius:4px;background:#dcdccf;overflow:hidden}
+  .planner-refined .steps-progress>span{display:block;height:100%;border-radius:4px;background:var(--olive,#526047);transition:width .3s ease}
+  .planner-refined .steps-count{margin:8px 0 14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6a6c60}
+
+  /* vertical stepper: numbered circles joined by a line */
+  .planner-refined .planner-steps>ol{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none;position:relative}
+  .planner-refined .planner-steps li{position:relative;padding:0;border-radius:10px;transition:background .15s}
+  .planner-refined .planner-steps li::before{content:"";position:absolute;left:25px;top:44px;bottom:-6px;width:2px;background:#d6d6c9;z-index:0}
+  .planner-refined .planner-steps li:last-child::before{display:none}
+  .planner-refined .planner-steps li.done::before{background:var(--olive,#526047)}
+  .planner-refined .planner-steps li>button{position:relative;z-index:1;width:100%;display:flex;align-items:center;gap:12px;padding:10px 10px;border-radius:10px;border:0;background:transparent;text-align:left;cursor:pointer}
+  .planner-refined .planner-steps li:hover:not(.active){background:#ecebe2}
+  .planner-refined .planner-steps li.active{background:#e3e7d6;box-shadow:inset 0 0 0 1px #c5cdb2}
+  .planner-refined .planner-steps li b{flex:0 0 auto;width:30px;height:30px;font-size:13px;background:#fff;border:2px solid #c9c9bb;color:#6a6c60}
+  .planner-refined .planner-steps li b svg{width:15px;height:15px}
+  .planner-refined .planner-steps li.active b{background:var(--olive,#526047);border-color:var(--olive,#526047);color:#fff;box-shadow:0 0 0 4px rgba(82,96,71,.18)}
+  .planner-refined .planner-steps li.done b{background:var(--olive,#526047);border-color:var(--olive,#526047);color:#fff}
+  .planner-refined .planner-steps li button>span{display:block;min-width:0;font-size:16px;line-height:1.2;color:#2b2c27}
+  .planner-refined .planner-steps li:not(.active):not(.done) button>span{color:#5a5c52}
+  .planner-refined .planner-steps li small{display:block;margin-top:3px;font-size:11.5px;line-height:1.35;color:#6a6c60;font-family:var(--sans)}
+  .planner-refined .planner-steps li.done small{color:var(--olive,#526047);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .planner-refined .planner-steps li.active small{color:#44503a}
+  .planner-refined .planner-quote{display:block;margin-top:auto;padding-top:16px;font-size:12px;line-height:1.5;color:#6a6c60}
+}
+@media(max-width:900px){
+  .planner-refined .steps-progress,.planner-refined .steps-count{display:none}
+}
+@media(min-height:0) and (max-height:780px) and (min-width:901px){
+  .planner-refined .planner-steps li>button{padding:7px 10px}
+  .planner-refined .planner-quote{display:none}
+}

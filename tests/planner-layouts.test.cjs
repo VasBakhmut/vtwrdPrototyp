@@ -16,6 +16,23 @@ test('section selection tolerates stale and invalid 3D picks',()=>{
 });
 const rooms=['Walk-in robe','Built-in wardrobe','Walk-in pantry','Garage storage'];
 const base={room:'Walk-in robe',shape:'U-shaped',width:2400,wallB:2400,height:2100,depth:520,finish:'Classic White',doors:'Open wardrobe',layout:'Everyday balance',bays:model.presets[0].bays};
+test('U side lengths are independent and survive saving',()=>{
+  const d={...base,wallC:1800};
+  assert.equal(model.runWidth(d,'right'),1355);
+  assert.equal(model.runWidth({...d,wallB:3000},'right'),1355);
+  assert.equal(model.runWidth({...d,wallC:3000},'left'),1955);
+  assert.equal(model.readSavedDesign(d).wallC,1800);
+  assert.equal(model.readSavedDesign({...d,wallC:NaN}),null);
+});
+test('wall ends use top cleats but corner supports and drawer sides remain',()=>{
+  const bays=[{kind:'long',shelves:0},{kind:'long',shelves:0}];
+  assert(model.boundaryUsesCleat(bays,'back',0));
+  assert(model.boundaryUsesCleat(bays,'back',2));
+  assert(!model.boundaryUsesCleat(bays,'back',1));
+  assert(!model.boundaryUsesCleat(bays,'left',2));
+  assert(!model.boundaryUsesCleat(bays,'right',0));
+  assert(!model.boundaryUsesCleat([{kind:'drawers',shelves:2}],'back',0));
+});
 
 test('approved wardrobe presets are retained, pantry and garage have their own six presets',()=>{
   assert.equal(model.presets.length,6);
@@ -63,10 +80,10 @@ test('counts include only active walls and reflect changes to either side',()=>{
 });
 test('saved v2 designs restore, side edits persist, corrupt data is rejected',()=>{
   const loaded=model.readSavedDesign(JSON.parse(JSON.stringify(base)));
-  assert.deepEqual(loaded,base);
+  assert.deepEqual(loaded,{...base,wallC:base.wallB});
   assert.notEqual(loaded.bays,base.bays);
   const custom={...base,leftBays:[{kind:'shelves',shelves:3,spacing:'tall-bottom'}]};
-  assert.deepEqual(model.readSavedDesign(JSON.parse(JSON.stringify(custom))),custom);
+  assert.deepEqual(model.readSavedDesign(JSON.parse(JSON.stringify(custom))),{...custom,wallC:custom.wallB});
   for(const patch of [{width:NaN},{height:0},{bays:[]},{bays:[{kind:'bogus',shelves:4}]},{bays:[{kind:'drawers',shelves:7}]},{leftBays:'invalid'},{doors:'invalid'},{finish:'invalid'}])assert.equal(model.readSavedDesign({...base,...patch}),null);
 });
 test('empty, oversized and impossible all-drawer layouts are rejected',()=>{
@@ -175,4 +192,38 @@ test('every fitting preset survives save/restore with independent side-wall edit
       }
     }
   }
+});
+test('Build-out behaves like a built-in: one straight wall, wardrobe storage',()=>{
+  const straight={...base,room:'Build-out',shape:'Straight',doors:'Mirrored sliding',width:2400,depth:600};
+  assert.notEqual(model.readSavedDesign(straight),null);
+  assert.equal(model.readSavedDesign({...straight,shape:'L-shaped'}),null);
+  assert.equal(model.readSavedDesign({...straight,depth:520}),null,'build-out is always 600 mm deep');
+  assert.equal(model.readSavedDesign({...straight,width:900}),null,'build-out is at least 1000 mm wide');
+  assert.equal(model.readSavedDesign({...straight,width:3600}),null,'build-out is at most 3500 mm wide');
+  assert.notEqual(model.readSavedDesign({...straight,width:3500}),null);
+  assert.equal(model.storageStyle('Build-out'),'wardrobe');
+  assert.equal(model.isOpenRoom('Build-out'),false);
+});
+test('each wall can have its own clear depth, defaulting to the back wall',()=>{
+  assert.equal(model.wallDepth(base,'left'),520);
+  const mixed={...base,depth:600,depthB:520,depthC:480};
+  assert.equal(model.wallDepth(mixed,'back'),600);
+  assert.equal(model.wallDepth(mixed,'left'),520);
+  assert.equal(model.wallDepth(mixed,'right'),480);
+  assert.notEqual(model.readSavedDesign(mixed),null);
+  assert.equal(model.readSavedDesign({...mixed,depthB:400}),null,'side depth below 445 mm is rejected');
+  assert.equal(model.readSavedDesign({...mixed,depthC:950}),null,'side depth above 900 mm is rejected');
+});
+test('custom section widths: fixed width is honoured, the rest share what is left',()=>{
+  const bays=[{kind:'double',shelves:0,width:600},{kind:'shelves',shelves:5},{kind:'long',shelves:0}];
+  const widths=model.bayWidths(bays,2400);
+  assert.equal(widths[0],600);
+  assert.equal(widths[1],widths[2]);
+  assert.equal(Math.round(widths.reduce((a,b)=>a+b,0)+16*4),2400,'sections plus 16 mm boards fill the wall');
+  assert.equal(model.layoutFits(bays,2400),true);
+  assert.equal(model.layoutFits(bays.map(b=>({...b,width:700})),2400),false,'all-fixed widths must fill the wall exactly');
+  assert.equal(model.layoutFits([{kind:'double',shelves:0,width:300},...bays.slice(1)],2400),false,'below 350 mm is rejected');
+  assert.equal(model.validBay({kind:'drawers',shelves:2,width:500}),false,'drawer sections are always 508 mm');
+  assert.notEqual(model.readSavedDesign({...base,bays}),null);
+  assert.equal(model.readSavedDesign({...base,bays:[{kind:'double',shelves:0,width:2000},...bays.slice(1)]}),null);
 });
