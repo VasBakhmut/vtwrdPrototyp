@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CaretDown, Check, FloppyDisk, Ruler } from "@phosphor-icons/react";
-import { BUILD_OUT, STANDARD_DEPTHS, Design, Wall, isOpenRoom, normaliseFront, activeWalls, countsForDesign, defaultRoomBay, defaultRun, fitPreset, getRun, layoutFits, presets, presetsForRoom, readSavedDesign, runWidth, wallDepth } from "@/lib/planner-layouts";
+import { BUILD_OUT, STANDARD_DEPTHS, Design, Wall, isOpenRoom, normaliseFront, activeWalls, countsForDesign, defaultRoomBay, defaultRun, fitPreset, getRun, layoutFits, presets, presetsForRoom, readSavedDesign, runWidth, wallDepth, isCarcass, hingedFits, storageTop } from "@/lib/planner-layouts";
 import { estimatePrice, formatEstimate, frontPrice } from "@/lib/planner-estimate";
 import { LayoutEditor } from "./planner-layout-editor";
 import { buildPlannerResult, customerSummary } from "@/lib/planner-result";
@@ -29,7 +29,6 @@ const solutions = [
 ];
 const fronts = [
   { name: "Mirrored sliding", label: "Mirrored sliding doors", note: "Full-height mirror panels on a top and bottom track" },
-  { name: "Timber-look sliding", label: "Timber-look sliding doors", note: "Warm timber-look panels, same slim track" },
   { name: "Hinged", label: "Hinged doors", note: "Swing doors, one per section" },
   { name: "Open wardrobe", label: "No doors", note: "Leave the front open" },
 ];
@@ -60,7 +59,7 @@ export function PlannerStudio() {
   const isBuiltIn = room === "Built-in wardrobe" || room === "Build-out" || room === "Reach-in or niche";
   const isBuildOut = room === "Build-out";
   const wall = activeWalls(shape).includes(activeWall) ? activeWall : "back";
-  const valid = activeWalls(shape).every((w) => layoutFits(getRun(design, w), runWidth(design, w)));
+  const valid = activeWalls(shape).every((w) => layoutFits(getRun(design, w), runWidth(design, w))) && (doors!=='Hinged'||hingedFits(design));
   const leftBays = useMemo(() => getRun(design, "left"), [room, wallB, depth, design.leftBays]);
   const rightBays = useMemo(() => getRun(design, "right"), [room, wallC, depth, design.rightBays]);
   const totals = countsForDesign(design);
@@ -69,7 +68,7 @@ export function PlannerStudio() {
   const price = useMemo(() => estimatePrice(design), [design]);
   const priceText = formatEstimate(price);
 
-  useEffect(() => { const template = templateId ? findPlannerTemplate(templateId) : null; if (template) { setDesign(normaliseFront({...structuredClone(template.design),doors:'Open wardrobe'})); setPast([]);setFuture([]);setSaved(false);setShowDoors(false);setStep(2); setTab("sections"); setSelected(0); setActiveWall("back"); } }, [templateId]);
+  useEffect(() => { const template = templateId ? findPlannerTemplate(templateId) : null; if (template) { const cabinet=isCarcass(template.design); setDesign(normaliseFront({...structuredClone(template.design),doors:cabinet?'Hinged':'Open wardrobe'})); setPast([]);setFuture([]);setSaved(false);setShowDoors(cabinet);setStep(2); setTab("sections"); setSelected(0); setActiveWall("back"); } }, [templateId]);
   useEffect(() => { try { const raw = localStorage.getItem("vt-wardrobe-design-v2"); if (raw) { const item = JSON.parse(raw); if (item.version === 2) setStored(readSavedDesign(item.design)); } } catch { /* Fresh design remains available without browser storage. */ } }, []);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step, tab, section]);
   useEffect(() => { if (openRoom && tab === "front") setTab("layouts"); }, [openRoom, tab]);
@@ -175,7 +174,7 @@ export function PlannerStudio() {
 
       <section className="pl-stage" aria-label="3D preview">
         <div className="planner-scene live-scene pl-scene">
-          <Preview bays={bays} width={width} height={height} depth={depth} depthB={wallDepth(design, "left")} depthC={wallDepth(design, "right")} finish={finish} doors={doors} showDoors={showDoors} shape={shape} wallB={wallB} wallC={wallC} room={room} leftBays={leftBays} rightBays={rightBays} selectedWall={wall} wallLabels={wallLabels} focusWall={focusWall} selected={step === 2 && tab === "sections" ? selected : -1} onSelect={(index, selectedWall) => { setActiveWall(selectedWall); setSelected(index); setStep(2); setTab("sections"); }} view={view} zoomed={zoomed} />
+          <Preview buildOutType={design.buildOutType} upperShelves={design.upperShelves} upperShelfWidth={design.upperShelfWidth} bays={bays} width={width} height={height} depth={depth} depthB={wallDepth(design, "left")} depthC={wallDepth(design, "right")} finish={finish} doors={doors} showDoors={showDoors} shape={shape} wallB={wallB} wallC={wallC} room={room} leftBays={leftBays} rightBays={rightBays} selectedWall={wall} wallLabels={wallLabels} focusWall={focusWall} selected={step === 2 && tab === "sections" ? selected : -1} onSelect={(index, selectedWall) => { setActiveWall(selectedWall); setSelected(index); setStep(2); setTab("sections"); }} view={view} zoomed={zoomed} />
           <div className="scene-badge">Live 3D · Design preview</div>
           {!openRoom && doors !== "Open wardrobe" && <button className="doors-toggle" type="button" aria-pressed={showDoors} onClick={() => setShowDoors((v) => !v)}>{showDoors ? "Look inside" : "Show doors"}</button>}
           <div className="scene-footer">
@@ -204,18 +203,21 @@ export function PlannerStudio() {
                 <div className="pl-fields">{fields.map((f) => (f.depth && f.min !== f.max ? <DepthField key={f.key} label={f.label} value={f.value} min={f.min} max={f.max} onCommit={(v) => setSize(f.key, v)} onFocusChange={(on) => setFocusWall(on ? f.wall ?? null : null)} /> : <NumberField key={f.key} label={f.label} value={f.value} min={f.min} max={f.max} locked={f.min === f.max} onCommit={(v) => setSize(f.key, v)} onFocusChange={(on) => setFocusWall(on ? f.wall ?? null : null)} />))}</div>
               </div>
               <p className="pl-note">{dimHelp}</p>
+              <p className="pl-note">Interior top shelf: {storageTop(height)} mm. Increasing room height leaves space above; it does not stretch the drawers, rails or dividers.</p>
+              {isBuildOut&&<div className="pl-fronts" role="group" aria-label="Build-out construction">{(['bulkhead','carcass'] as const).map(type=><button type="button" key={type} aria-pressed={(design.buildOutType??'bulkhead')===type} onClick={()=>update({buildOutType:type,doors:type==='carcass'?'Hinged':'Mirrored sliding'})}><span><b>{type==='carcass'?'Cabinet with kicker':'Bulkhead & sliding doors'}</b><small>{type==='carcass'?'Full-depth partitions, base and back. One hinged leaf per bay, up to 600 mm.':'Built-out opening with bulkhead above and a standard shelf-led interior.'}</small></span></button>)}</div>}
+              {height-storageTop(height)>=400&&<div className="pl-fields"><label>Extra upper shelf rows<select value={design.upperShelves??0} onChange={e=>update({upperShelves:Number(e.target.value)})}><option value={0}>None — leave open</option><option value={1}>1 row</option><option value={2}>2 rows</option></select></label>{!!design.upperShelves&&<NumberField label="Upper shelf width (max per bay)" value={design.upperShelfWidth??1000} min={350} max={1000} onCommit={v=>update({upperShelfWidth:v})}/>}</div>}
               {notice && <p className="pl-note pl-adjusted" role="status">{notice}</p>}
             </Accordion>
           </div>}
 
           {step === 2 && <>
             <div className="pl-tabs" role="tablist" aria-label="Layout options">
-              {([["layouts", "Ready layouts"], ["sections", "Build your own"], ...(!openRoom ? [["front", isBuiltIn ? "Sliding doors" : "Front"]] : [])] as [Tab, string][]).map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}
+              {([["layouts", "Ready layouts"], ["sections", "Build your own"], ...(!openRoom ? [["front", "Doors & front"]] : [])] as [Tab, string][]).map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}>{label}</button>)}
             </div>
             {tab === "layouts" && <LayoutEditor onBuild={() => setTab("sections")} design={design} wall={wall} onWall={(w) => { setActiveWall(w); setSelected(0); setShowDoors(false); }} selected={selected} onSelect={setSelected} onChange={(patch) => { update(patch); setShowDoors(false); }} />}
             {tab === "sections" && <LayoutEditor part="inspector" design={design} wall={wall} onWall={(w) => { setActiveWall(w); setSelected(0); }} selected={selected} onSelect={setSelected} onChange={(patch) => { update(patch); setShowDoors(false); }} />}
-            {tab === "front" && <section className="pl-block"><h3>{isBuiltIn ? "Sliding doors for the front" : "Door style"}</h3>
-              <div className="pl-fronts">{fronts.map((f) => {
+            {tab === "front" && <section className="pl-block"><h3>Doors for your construction</h3>
+              <div className="pl-fronts">{fronts.filter(f=>f.name==='Open wardrobe'||(isCarcass(design)?f.name==='Hinged':f.name!=='Hinged')).map((f) => {
                 const extra = frontPrice(design, f.name);
                 return <button type="button" key={f.name} aria-pressed={doors === f.name} className={doors === f.name ? "selected" : ""} onClick={() => { update({ doors: f.name }); setShowDoors(f.name !== "Open wardrobe"); }}>
                   <span><b>{f.label}</b><small>{f.note}</small></span>

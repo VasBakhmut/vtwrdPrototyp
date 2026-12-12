@@ -1,8 +1,8 @@
-import { Design, Wall, activeWalls, bayWidths, boundaryUsesCleat, wallCleatFace, countsForDesign, drawerGeometry, getRun, hasDrawers, isOpenRoom, layoutFits, railLevels, readSavedDesign, runWidth, shelfLevels, uprightDepth, wallDepth } from './planner-layouts';
+import { Design, Wall, activeWalls, bayWidths, boundaryUsesCleat, wallCleats, countsForDesign, drawerGeometry, getRun, hasDrawers, isOpenRoom, layoutFits, railLevels, readSavedDesign, runWidth, shelfLevels, uprightDepth, wallDepth, storageTop, isCarcass, hingedFits } from './planner-layouts';
 
 export type Part = {
   id:string; wall:Wall; section?:number;
-  kind:'top-panel'|'shelf'|'upright'|'wall-cleat'|'drawer-unit'|'drawer-cap'|'rail'|'door-panel'|'track-set';
+  kind:'top-panel'|'shelf'|'upright'|'wall-cleat'|'drawer-unit'|'drawer-cap'|'rail'|'door-panel'|'track-set'|'carcass-base'|'carcass-back'|'kicker'|'bulkhead';
   quantity:number; lengthMm:number; depthMm?:number; thicknessMm?:number;
   elevationMm?:number; note?:string;
 };
@@ -14,31 +14,33 @@ export function buildPlannerResult(input:Design){
   if(!design)throw new Error('Invalid planner design');
   const parts:Part[]=[];
   const issues:string[]=[];
-  const topHeight=design.height-150;
+  const topHeight=storageTop(design.height);
   for(const wall of activeWalls(design.shape)){
     const clearDepth=wallDepth(design,wall),depth=Math.min(445,clearDepth);
     const bays=getRun(design,wall),width=runWidth(design,wall),widths=bayWidths(bays,width);
     if(!layoutFits(bays,width)){issues.push(`${wall}: layout does not fit the run; adjust sections before calculating materials.`);continue;}
     const add=(p:Omit<Part,'id'|'wall'>)=>parts.push({...p,id:`${wall}-${parts.length+1}`,wall});
-    add({kind:'top-panel',quantity:1,lengthMm:width,depthMm:depth,thicknessMm:16,elevationMm:topHeight,note:'Continuous design run; stock lengths and joints require confirmation.'});
+    add({kind:'top-panel',quantity:1,lengthMm:width,depthMm:isCarcass(design)?clearDepth:depth,thicknessMm:16,elevationMm:topHeight,note:'Continuous design run; stock lengths and joints require confirmation.'});
     // One physical support per boundary, not one per neighbouring bay or per render segment.
     for(let boundary=0;boundary<=bays.length;boundary++){
-      if(boundaryUsesCleat(bays,wall,boundary)){
-        add({kind:'wall-cleat',quantity:1,lengthMm:depth,depthMm:wallCleatFace(design.room),thicknessMm:16,elevationMm:topHeight,note:'Short wall fixing below top shelf, replacing the floor-height end support. Face size follows supplied examples; final fixing confirmed at measure.'});continue;
+      if(!isCarcass(design)&&boundaryUsesCleat(bays,wall,boundary)){
+        const adjacent=bays[boundary===0?0:bays.length-1];
+        for(const cleat of wallCleats(adjacent,design.room,design.height,clearDepth))add({kind:'wall-cleat',quantity:1,lengthMm:cleat.depth,depthMm:cleat.top-cleat.bottom,thicknessMm:16,elevationMm:cleat.bottom,note:`Boundary ${boundary+1}. Narrow horizontal wall fixing; upper and lower rail cleats use the same profile. Fixing specification requires site confirmation.`});
+        continue;
       }
       const neighbours=bays.slice(Math.max(0,boundary-1),Math.min(bays.length,boundary+1));
       const cuts=[0,...neighbours.flatMap(b=>shelfLevels(b,design.height)),drawerGeometry.cap,topHeight].filter(y=>y>=0&&y<=topHeight).sort((a,b)=>a-b);
       const profile=[...new Set(cuts)].slice(1).map((y,i,all)=>uprightDepth(neighbours,design.room,((i?all[i-1]:0)+y)/2,clearDepth));
-      const supportDepth=Math.max(...profile);
-      add({kind:'upright',quantity:1,lengthMm:topHeight,depthMm:supportDepth,thicknessMm:16,note:`Boundary ${boundary+1}. ${new Set(profile).size>1?'Stepped profile: blank depth only; cut shape requires review.':'Preview support; wall-end fixing/need must be confirmed.'}`});
+      const supportDepth=isCarcass(design)?clearDepth:Math.max(...profile);
+      add({kind:'upright',quantity:1,lengthMm:topHeight-(isCarcass(design)?100:0),depthMm:supportDepth,thicknessMm:16,elevationMm:isCarcass(design)?100:0,note:`Boundary ${boundary+1}. ${new Set(profile).size>1?'Stepped profile: blank depth only; cut shape requires review.':'Preview support; wall-end fixing/need must be confirmed.'}`});
     }
     bays.forEach((bay,i)=>{
       const length=widths[i];
       for(const elevation of shelfLevels(bay,design.height)){
-        const joinsLeft=i>0&&shelfLevels(bays[i-1],design.height).includes(elevation);
-        const joinsRight=i<bays.length-1&&shelfLevels(bays[i+1],design.height).includes(elevation);
-        add({kind:'shelf',section:i+1,quantity:1,lengthMm:length+8*(Number(joinsLeft)+Number(joinsRight)),depthMm:depth,thicknessMm:16,elevationMm:elevation,note:'Design segment; adjacent equal-height segments meet over the shared support.'});
+        add({kind:'shelf',section:i+1,quantity:1,lengthMm:length,depthMm:depth,thicknessMm:16,elevationMm:elevation,note:'Shelf between the inner faces of the continuous dividers.'});
       }
+      const upperCount=design.height-topHeight>=400?design.upperShelves??0:0;
+      for(let row=0;row<upperCount;row++)add({kind:'shelf',section:i+1,quantity:1,lengthMm:Math.min(length,design.upperShelfWidth??1000),depthMm:depth,thicknessMm:16,elevationMm:topHeight+(design.height-topHeight)*(row+1)/(upperCount+1),note:'Upper shelf with wall fixing; substrate and loads require review.'});
       if(hasDrawers(bay.kind)){
         add({kind:'drawer-unit',section:i+1,quantity:1,lengthMm:length,depthMm:depth,note:'Four-drawer unit; sides and cap counted separately. Width convention and drawer depth require supplier confirmation.'});
         add({kind:'drawer-cap',section:i+1,quantity:1,lengthMm:length,depthMm:depth,thicknessMm:16,elevationMm:drawerGeometry.cap});
@@ -46,8 +48,19 @@ export function buildPlannerResult(input:Design){
       for(const elevation of railLevels(bay.kind,design.height))add({kind:'rail',section:i+1,quantity:1,lengthMm:length,elevationMm:elevation,note:'Centreline 265 mm from wall. End fittings/cutting deductions not yet specified.'});
     });
   }
+  if(design.room==='Build-out'){
+    if(isCarcass(design)){
+      parts.push({id:'carcass-base',wall:'back',kind:'carcass-base',quantity:1,lengthMm:design.width,depthMm:design.depth,thicknessMm:16,elevationMm:100});
+      parts.push({id:'carcass-back',wall:'back',kind:'carcass-back',quantity:1,lengthMm:design.width,depthMm:topHeight,thicknessMm:16,note:'Preview backing; material and joints to be confirmed.'});
+      parts.push({id:'kicker',wall:'back',kind:'kicker',quantity:1,lengthMm:design.width,depthMm:100,thicknessMm:16});
+    }else parts.push({id:'bulkhead',wall:'back',kind:'bulkhead',quantity:1,lengthMm:design.width,depthMm:150,note:'Bulkhead and opening construction require site specification.'});
+  }
   if(!isOpenRoom(design.room)&&design.doors!=='Open wardrobe'){
-    if(design.doors==='Hinged')issues.push('Hinged door sizes, hardware and rates require a separate specification.');
+    if(design.doors==='Hinged'){
+      if(!hingedFits(design))issues.push('Hinged layout invalid: each leaf needs a structural bay no wider than 600 mm including its divider.');
+      else bayWidths(design.bays,design.width).forEach((width,i)=>parts.push({id:`hinged-${i+1}`,wall:'back',section:i+1,kind:'door-panel',quantity:1,lengthMm:width+13,depthMm:topHeight-103,note:'One leaf per bay above 100 mm kicker. Hinge clearance, overlay and final deductions require confirmation.'}));
+      issues.push('Hinged hardware, drawer pull-out clearance, backing and kicker require a manufacturing review; no drawer spans a divider.');
+    }
     else{
       const n=design.width<=2400?2:Math.max(3,Math.ceil(design.width/1180));
       const panelWidth=(design.width+20*(n-1))/n;
@@ -57,12 +70,12 @@ export function buildPlannerResult(input:Design){
       issues.push('Door product family, height deductions, hardware and opening access require review.');
     }
   }
-  issues.push('Interior top height currently follows the preview: opening height minus 150 mm. It is not a confirmed manufacturing rule.');
+  issues.push(`Interior top shelf is ${topHeight} mm; remaining room height stays open unless upper shelves are selected.`);
   issues.push('Fixings, cleats, brackets, fillers, edging, stock/waste, delivery and installation are not fully specified.');
   if(parts.some(p=>p.kind==='drawer-unit'))issues.push('Preview uses a 508 mm drawer unit inside a clear bay plus separate 16 mm sides. Confirm width convention before cutting or ordering.');
   if(design.shape!=='Straight')issues.push('Corner supports and continuous shelf joints require manufacturing review; this schedule follows the current preview.');
   if(design.finish!=='Classic White')issues.push('Special-order material requires supplier quote.');
-  const boardKinds=['top-panel','shelf','upright','wall-cleat','drawer-cap'];
+  const boardKinds=['top-panel','shelf','upright','wall-cleat','drawer-cap','carcass-base','carcass-back','kicker'];
   const boardMetresByDepth:Record<string,number>={};
   parts.filter(p=>boardKinds.includes(p.kind)).forEach(p=>{const key=String(p.depthMm);boardMetresByDepth[key]=(boardMetresByDepth[key]??0)+p.lengthMm*p.quantity/1000;});
   return {schemaVersion:1 as const,status:'review-required' as const,design,parts,

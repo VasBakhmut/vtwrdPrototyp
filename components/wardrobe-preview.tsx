@@ -6,9 +6,9 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { Bay, Wall, bayWidths, boundaryUsesCleat, wallCleatFace, defaultRun, hasDrawers, railCount, railLevels, drawerFronts, drawerGeometry, uprightDepth, isOpenRoom, shelfLevels, storageStyle } from "@/lib/planner-layouts";
+import { Bay, Wall, bayWidths, boundaryUsesCleat, wallCleats, defaultRun, hasDrawers, railCount, railLevels, drawerFronts, drawerGeometry, uprightDepth, isOpenRoom, shelfLevels, storageStyle, storageTop } from "@/lib/planner-layouts";
 
-export type PreviewProps = { productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
+export type PreviewProps = { buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
 
 /** Procedural floor: timber planks for rooms, plain concrete for garages. Cached per style; tiny and never disposed. */
 const floorCache = new Map<string, THREE.CanvasTexture>();
@@ -113,19 +113,21 @@ export function WardrobePreview(props: PreviewProps) {
       const wd=Math.max(.3,((wallKey==="left"?props.depthB:wallKey==="right"?props.depthC:undefined)??props.depth)/1000),shelfD=Math.min(.445,wd);
       const widths=bayWidths(bays,width*1000).map(w=>Math.max(.15,w/1000));
       let left=-width/2+T;
-      box(parent,0,H-.15,shelfD/2,width,T,shelfD,board);
+      const top=storageTop(props.height)/1000,carcass=props.room==='Build-out'&&props.buildOutType==='carcass';
+      box(parent,0,top,(carcass?wd:shelfD)/2,width,T,carcass?wd:shelfD,board);
       // Shelf-led construction: recessed supports, with full-depth sides only at cabinets.
       function upright(x:number, neighbours:Bay[], id:number,boundary:number){
-        if(boundaryUsesCleat(bays,wallKey,boundary)){
-          const face=wallCleatFace(props.room??"Walk-in robe")/1000;
-          box(parent,x,H-.15-face/2-T/2,shelfD/2,T,face,shelfD,board,id,wallKey);return;
+        if(!carcass&&boundaryUsesCleat(bays,wallKey,boundary)){
+          for(const cleat of wallCleats(neighbours[0],props.room??"Walk-in robe",props.height,wd*1000))
+            box(parent,x,(cleat.top+cleat.bottom)/2000,cleat.depth/2000,T,(cleat.top-cleat.bottom)/1000,cleat.depth/1000,board,id,wallKey);
+          return;
         }
-        const levels=[0,...neighbours.flatMap(b=>shelfLevels(b,props.height).map(v=>v/1000)),...(neighbours.some(b=>hasDrawers(b.kind))?[drawerGeometry.cap/1000]:[]),H-.15].filter(v=>v>=0&&v<=H-.15).sort((a,b)=>a-b);
+        const levels=carcass?[.1,top]:[0,top];
         const cuts=[...new Set(levels)];
         for(let j=1;j<cuts.length;j++){
           const bottom=cuts[j-1],top=cuts[j],mid=(bottom+top)/2;
-          const d=uprightDepth(neighbours,props.room??"Walk-in robe",mid*1000,wd*1000)/1000;
-          box(parent,x,mid,d/2,T,Math.max(.005,top-bottom-T),d,board,id,wallKey);
+          const d=carcass?wd:uprightDepth(neighbours,props.room??"Walk-in robe",mid*1000,wd*1000)/1000;
+          box(parent,x,mid,d/2,T,Math.max(.005,top-bottom),d,board,id,wallKey);
         }
       }
       upright(-width/2+T/2,[bays[0]],0,0);
@@ -139,20 +141,16 @@ export function WardrobePreview(props: PreviewProps) {
           pick.position.set(x,(H-.16)/2,.006);pick.visible=selected;pick.userData.bay=id;pick.userData.wall=wallKey;parent.add(pick);targets.push(pick);
         }
         upright(left+w+T/2,[bay,...(bays[i+1]?[bays[i+1]]:[])],id,i+1);
-        if((props.selectedWall??"back")===wallKey && props.selected===i && !props.thumbnail) box(parent,x,.035,shelfD+.008,w,.014,.012,highlight,id,wallKey);
         if(hasDrawers(bay.kind)) {
           box(parent,x,.07,shelfD/2,w,.12,shelfD,board,id,wallKey);
           for(const front of drawerFronts()) {
             box(parent,x,(front.bottom+front.height/2)/1000,shelfD/2,w-.008,front.height/1000,shelfD-.016,board,id,wallKey);
-            box(parent,x,(front.bottom+front.height*.65)/1000,shelfD+.006,.14,.008,.018,metal,id,wallKey);
           }
         }
         if(hasDrawers(bay.kind))box(parent,x,drawerGeometry.cap/1000,shelfD/2,w,T,shelfD,board,id,wallKey);
         for(const level of shelfLevels(bay,props.height)) {
-          // Meet above the support instead of being boxed between full-depth partitions.
-          const joinsLeft=i>0&&shelfLevels(bays[i-1],props.height).includes(level);
-          const joinsRight=i<bays.length-1&&shelfLevels(bays[i+1],props.height).includes(level);
-          box(parent,x+(Number(joinsRight)-Number(joinsLeft))*T/4,level/1000,shelfD/2,w+(Number(joinsLeft)+Number(joinsRight))*T/2,T,shelfD,board,id,wallKey);
+          // Shelf ends meet the inner faces of the continuous cabinet sides.
+          box(parent,x,level/1000,shelfD/2,w,T,shelfD,board,id,wallKey);
         }
         if(railCount(bay.kind)>0) {
           const levels=railLevels(bay.kind,props.height).map(mm=>mm/1000);
@@ -166,14 +164,22 @@ export function WardrobePreview(props: PreviewProps) {
             }
           });
         }
+        const upperCount=H-top>=.4?Math.min(2,props.upperShelves??0):0;
+        for(let row=0;row<upperCount;row++){
+          const upperY=top+(H-top)*(row+1)/(upperCount+1),upperW=Math.min(w,(props.upperShelfWidth??1000)/1000);
+          box(parent,x,upperY,shelfD/2,upperW,T,shelfD,board,id,wallKey);
+          box(parent,x,upperY-.045,.012,upperW,.07,.024,board,id,wallKey);
+        }
         left+=w+T;
       });
     }
     run(group,props.bays,W,"back");
     if(props.room==="Build-out"){
-      // A build-out stands against a flat wall and projects into the room, so it has its own finished end panels and top.
-      box(group,-W/2-T/2,H/2,D/2,T,H,D,board);box(group,W/2+T/2,H/2,D/2,T,H,D,board);
-      box(group,0,H+T/2,D/2,W+2*T,T,D,board);
+      const cabinet=props.buildOutType==='carcass',ch=cabinet?storageTop(props.height)/1000:H;
+      if(!cabinet){box(group,-W/2-T/2,ch/2,D/2,T,ch,D,board);box(group,W/2+T/2,ch/2,D/2,T,ch,D,board);}
+      if(!cabinet)box(group,0,ch+T/2,D/2,W+2*T,T,D,board);
+      if(cabinet){box(group,0,.05,D-.07,W,.1,T,board);box(group,0,.1,D/2,W,T,D,board);box(group,0,ch/2,.008,W,ch,.016,board);}
+      else box(group,0,H-.075,D,W,.15,T,wall);
     }
     let roomDepth=D+.35;
     if(props.shape && props.shape!=="Straight") {
@@ -195,11 +201,13 @@ export function WardrobePreview(props: PreviewProps) {
     }
     if(props.showDoors && !isOpenRoom(props.room??"") && props.doors!=="Open wardrobe") {
       const hinged=props.doors==="Hinged";
-      const n=hinged?Math.max(2,Math.ceil(W/.6)):W<=2.4?2:Math.max(3,Math.ceil(W/1.18));
+      const hingedWidths=bayWidths(props.bays,props.width).map(w=>(w+16)/1000);
+      const n=hinged?props.bays.length:W<=2.4?2:Math.max(3,Math.ceil(W/1.18));
+      let doorLeft=-W/2+.008;
       for(let i=0;i<n;i++) {
-        const pw=hinged?W/n:(W+.02*(n-1))/n, x=-W/2+pw/2+i*(hinged?pw:pw-.02),z=(props.room==="Build-out"?D+.02:D+.1)+(hinged?0:(i%2)*.025);
+        const pw=hinged?hingedWidths[i]:(W+.02*(n-1))/n, x=hinged?doorLeft+pw/2:-W/2+pw/2+i*(pw-.02),z=(props.room==="Build-out"?D+.02:D+.1)+(hinged?0:(i%2)*.025);
+        if(hinged){if(pw>.6001||props.room!=='Build-out'||props.buildOutType!=='carcass')continue;const dh=storageTop(props.height)/1000-.1;box(group,x,.1+dh/2,z,pw-.003,dh-.003,.02,board);box(group,x+pw/2-.055,.1+dh/2,z+.025,.015,.18,.025,metal);doorLeft+=pw;continue;}
         box(group,x,H/2,z,pw-.02,H-.04,.02,props.doors==="Mirrored sliding"?mirror:props.doors==="Timber-look sliding"?timber:board);
-        if(hinged){box(group,x+(i%2===0?1:-1)*(pw/2-.055),H*.5,z+.025,.015,.18,.025,metal);continue;}
         box(group,x,H-.01,z,pw,.02,.04,frame);box(group,x,.01,z,pw,.02,.04,frame);
         box(group,x-pw/2+.009,H/2,z,.018,H,.04,frame);box(group,x+pw/2-.009,H/2,z,.018,H,.04,frame);
       }
@@ -252,7 +260,7 @@ export function WardrobePreview(props: PreviewProps) {
     controls.update();draw();
     const redraw=()=>draw();controls.addEventListener("change",redraw);
     return ()=>{if(!props.thumbnail)cameraMemory.current={key:cameraKey,position:camera.position.clone(),target:controls.target.clone()};observer.disconnect();controls.removeEventListener("change",redraw);tags.forEach((t)=>t.el.remove());controls.dispose();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",click);scene.traverse(o=>{if(o instanceof THREE.Mesh || o instanceof THREE.Line)o.geometry.dispose();});materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.map?.dispose();};
-  },[visible,props.productView,props.bays,props.width,props.height,props.depth,props.depthB,props.depthC,props.finish,props.doors,props.showDoors,props.shape,props.wallB,props.wallC,props.selected,props.view,props.zoomed,props.thumbnail,props.room,props.leftBays,props.rightBays,props.selectedWall,labelKey]);
+  },[visible,props.buildOutType,props.upperShelves,props.upperShelfWidth,props.productView,props.bays,props.width,props.height,props.depth,props.depthB,props.depthC,props.finish,props.doors,props.showDoors,props.shape,props.wallB,props.wallC,props.selected,props.view,props.zoomed,props.thumbnail,props.room,props.leftBays,props.rightBays,props.selectedWall,labelKey]);
   useEffect(()=>{focusRef.current=props.focusWall??null;host.current?.querySelectorAll<HTMLElement>(".wall-tag").forEach((n)=>n.classList.toggle("hl",n.dataset.wall===props.focusWall));},[props.focusWall]);
   return <div ref={host} className={props.thumbnail?"wardrobe-render wardrobe-thumbnail":"wardrobe-render"} role="img" aria-label={`Interactive ${props.shape??"Straight"} wardrobe with ${props.bays.length} sections in ${props.finish}`}>{unavailable&&<p className="render-unavailable">The 3D preview needs WebGL. You can still choose and save your layout below.</p>}</div>;
 }

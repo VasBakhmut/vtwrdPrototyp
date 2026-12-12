@@ -8,8 +8,17 @@ const pkg=shop.findProduct('pkg:niche-shoes');
 const door=shop.findProduct('door:mirror-sliding-doors');
 const size=w=>({leftH:'2400',rightH:'2400',topW:String(w),bottomW:String(w)});
 const line=(p,options={},addons=[],qty=1)=>shop.resolveLine({productId:p.id,options,addons,qty});
-test('every gallery contains only the product own photograph',()=>{
- for(const p of shop.products){assert.equal(p.gallery.length,1);assert.equal(p.gallery[0].src,p.image);}
+test('product galleries have owned, existing, unique images and retain their main photograph',()=>{
+ const owners=new Map();
+ for(const p of shop.products){
+  assert(p.gallery.length>=1);assert.equal(p.gallery[0].src,p.image);
+  for(const g of p.gallery){
+   assert(!owners.has(g.src),`${g.src} reused by ${p.id}`);owners.set(g.src,p.id);
+   assert(fs.existsSync(require('node:path').join(__dirname,'../public',g.src)),g.src);
+   assert(g.alt.length>0);
+  }
+ }
+ assert.equal(shop.findProduct('pkg:builtin-hanging').gallery.length,2);
 });
 test('package installation adds $500 per unit and includes delivery',()=>{
  assert.equal(line(pkg,{},['install']).unit,pkg.base+50000);

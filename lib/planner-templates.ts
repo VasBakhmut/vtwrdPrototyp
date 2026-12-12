@@ -1,4 +1,5 @@
 import { Design, defaultRun, fitPreset, presets, photoPresets, pantryPresets, garagePresets, defaultRoomBay } from './planner-layouts';
+import { freestandingVariants } from './freestanding-variants';
 
 function design(room:string,shape:string,width:number,wallB:number,wallC:number,bays:Design['bays'],name:string):Design{
   return {room,shape,width,wallB,wallC,height:2100,depth:520,finish:'Classic White',doors:room==='Built-in wardrobe'?'Mirrored sliding':'Open wardrobe',layout:name,bays:fitPreset(bays,width,defaultRoomBay(room)),leftBays:defaultRun(room,wallB-445),rightBays:defaultRun(room,wallC-445)};
@@ -16,5 +17,6 @@ export const plannerTemplates=[
  {id:'builtin-shared',category:'Built-in',name:'Shared wardrobe for two',description:'Two four-drawer towers with separate double-hanging zones between them.',design:design('Built-in wardrobe','Straight',3000,2400,2400,presets[4].bays,'Shared wardrobe for two')},
  {id:'builtin-hanging',category:'Built-in',name:'More room to hang',description:'Long garments on one side, double hanging across the other two sections.',design:design('Built-in wardrobe','Straight',2400,2400,2400,presets[1].bays,'More room to hang')},
  {id:'pantry-straight',category:'Pantry',name:'One-wall pantry',description:'Two open shelf bays with a taller lower opening for baskets.',design:design('Walk-in pantry','Straight',1800,1800,1800,pantryPresets[5].bays,'One-wall pantry')},
+ ...freestandingVariants.map(v=>({id:v.id,category:'Freestanding',name:v.name,description:v.facade+'. An 1800 mm cabinet with its own sides, back, base and recessed plinth.',design:{...design('Build-out','Straight',1800,1800,1800,presets[1].bays,v.name),depth:600,buildOutType:'carcass' as const,doors:'Hinged'}})),
 ];
 export function findPlannerTemplate(id:string){return plannerTemplates.find(t=>t.id===id);}

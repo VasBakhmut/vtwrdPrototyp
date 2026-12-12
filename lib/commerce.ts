@@ -53,6 +53,10 @@ const SERVICE_ADDONS = (what: string): Addon[] => [
 const DOOR_GALLERY = (id: string) => [
   ...doorOptions.filter((d) => d.id === id).map((d) => ({ src: d.image, alt: d.name })),
 ];
+// Only approved alternate views of the same construction belong in a product gallery.
+const PACKAGE_EXTRA_IMAGES: Record<string, {src:string;alt:string}[]> = {
+  'builtin-hanging': [{src:'/images/layouts/builtin-hanging-angle-v5.webp',alt:'More room to hang — alternate view of the same three sections and five rails'}],
+};
 
 // Supply-only public retail cents, GST included. Recalculate offline with scripts/catalog-costing.cjs
 // whenever a template changes. Supplier inputs and the private breakdown stay outside frontend.
@@ -67,7 +71,7 @@ export const products: Product[] = [
   ...readyProducts.map<Product>((p) => ({
     id: "pkg:" + p.id, kind: "package", slug: p.id, url: "/ready-layouts/" + p.id, sku: p.code, name: p.name, category: p.category + " storage package",
     image: p.image, summary: p.description,
-    gallery: [{ src: p.image, alt: p.name }],
+    gallery: [{ src: p.image, alt: p.name }, ...(PACKAGE_EXTRA_IMAGES[p.id] ?? [])],
     base: PACKAGE_BASE[p.id] ?? null, options: [], addons: SERVICE_ADDONS("wardrobe"),
   })),
   ...doorOptions.map<Product>((d, i) => ({

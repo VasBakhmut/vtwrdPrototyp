@@ -35,6 +35,16 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
   const optionsRef = useRef<HTMLDivElement>(null);
   const buyRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [lightbox, setLightbox] = useState(false);
+  const lightboxRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if(!lightbox)return;
+    const dialog=lightboxRef.current;
+    const overflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    dialog?.showModal();
+    return ()=>{dialog?.close();document.body.style.overflow=overflow;};
+  },[lightbox]);
   const [measSaved, setMeasSaved] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const measure = product.measure;
@@ -62,6 +72,11 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
   const chosen = (o: Option) => o.choices.find((c) => c.id === sel.options[o.id])!;
 
   return <>
+    <dialog ref={lightboxRef} className="pv-lightbox" aria-label={`${product.name} — full-screen photographs`} onCancel={()=>setLightbox(false)} onClose={()=>setLightbox(false)} onClick={e=>{if(e.target===e.currentTarget)setLightbox(false);}} onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();setSlide(i=>(i+1)%product.gallery.length);}if(e.key==='ArrowLeft'){e.preventDefault();setSlide(i=>(i-1+product.gallery.length)%product.gallery.length);}}}>
+      {lightbox&&<><button type="button" className="pv-lightbox-close" autoFocus aria-label="Close full-screen photographs" onClick={()=>setLightbox(false)}>Close ×</button>
+      <div className="pv-lightbox-image"><Image src={product.gallery[slide].src} alt={product.gallery[slide].alt} fill sizes="100vw" style={{objectFit:'contain'}}/></div>
+      <div className="pv-lightbox-controls">{product.gallery.length>1&&<button type="button" aria-label="Previous photograph" onClick={()=>setSlide(i=>(i-1+product.gallery.length)%product.gallery.length)}>←</button>}<span aria-live="polite">{product.name} · {slide+1} / {product.gallery.length}</span>{product.gallery.length>1&&<button type="button" aria-label="Next photograph" onClick={()=>setSlide(i=>(i+1)%product.gallery.length)}>→</button>}</div></>}
+    </dialog>
     <div className={"pv-bar" + (stuck ? " show" : "") + (below ? " below" : "")} aria-hidden={!stuck && !below}>
       <div className="pv-bar-thumb"><Image src={product.image} alt="" fill sizes="48px" /></div>
       <div className="pv-bar-name"><b>{product.name}</b><span>{unit !== null ? formatPrice(unit) : measure && fromPrice !== null ? "From " + formatPrice(fromPrice) : "Price to be confirmed"}</span></div>
@@ -79,7 +94,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
           onPointerMove={(e) => { if (showDiagram || e.pointerType !== "mouse") return; const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); }}
           onPointerLeave={() => setZoom(null)}>
           {showDiagram ? <div className="pv-schematic">{design ? <ProductDiagram design={design}/> : <><DoorDiagram panels={tier?.doors ?? 2}/><p>{tier ? `${tier.w} mm wide · ${tier.doors} doors` : '2 doors up to 2400 mm; 3 doors for 2600–3500 mm'}</p>{!tier&&<DoorDiagram panels={3}/>}</>}</div> : <Image key={slide} src={product.gallery[slide].src} alt={product.gallery[slide].alt + " — design inspiration"} fill priority={slide === 0} sizes="(max-width:900px) 100vw, 52vw" style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />}
-          <span className="pv-badge">{showDiagram ? "Product schematic · dimensions in mm" : "Design inspiration · hover to zoom"}</span>
+          {!showDiagram&&<><button type="button" className="pv-expand" aria-label={`Open ${product.name} photograph full screen`} onClick={()=>{setZoom(null);setLightbox(true);}}/><span className="pv-badge">Design inspiration · click to expand</span></>}
         </div>
       </div>
 
@@ -100,7 +115,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
           <em className="pv-status"><i aria-hidden /> Made to order · {LEAD_TIME}</em>
         </div>
         <p className="pv-summary">{product.summary}</p>
-        {product.kind === 'package' && <p className="pv-note">Supply-only price for this white interior, including standard rails and small fixings. Doors, delivery and installation are separate. Custom changes are quoted separately.</p>}
+        {product.kind === 'package' && <p className="pv-note">{product.category.startsWith('Freestanding')?'Complete cabinet and selected hinged facade are quoted together. Standard installation is $500 including metro delivery; delivery without installation is $99. The 3D planner shows the internal layout with plain fronts, not the decorative facade or handle finish.':'Supply-only price for this white interior, including standard rails and small fixings. Doors, delivery and installation are separate. Custom changes are quoted separately.'}</p>}
 
         {measure && <div className="pv-measure" ref={optionsRef}>
           <h2>Opening size</h2>

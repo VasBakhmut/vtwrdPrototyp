@@ -166,7 +166,7 @@ test('drawer fronts have clearance below their cap and cabinet sides stay deep i
     assert.equal(model.uprightDepth([{kind:'long',shelves:0}],room,400,520),290);
   }
   assert.equal(model.uprightDepth([{kind:'shelves',shelves:6}],'Walk-in pantry',400,520),290);
-  assert.equal(model.uprightDepth([{kind:'hanging-drawers',shelves:0}],'Walk-in robe',1000,520),290);
+  assert.equal(model.uprightDepth([{kind:'hanging-drawers',shelves:0}],'Walk-in robe',1000,520),445);
   for(let wallB=1000;wallB<=6000;wallB+=25){
     const design={...base,wallB};
     for(const wall of ['left','right'])assert(model.layoutFits(model.getRun(design,wall),model.runWidth(design,wall)));

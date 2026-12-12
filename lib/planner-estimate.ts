@@ -21,14 +21,13 @@ const round = (n: number, step: number) => Math.round(n / step) * step;
 export function frontPrice(design: Design, front: string): number {
   if (storageStyle(design.room) !== "wardrobe" || design.room === "Walk-in robe") return 0;
   if (front === "Mirrored sliding") return doorSetPrice("door:mirror-sliding-doors", design.width) ?? 0;
-  if (front === "Timber-look sliding") return (doorSetPrice("door:white-sliding-doors", design.width) ?? 0) * 1.25;
   if (front === "Hinged") return getRun(design, "back").length * HINGED_PER_SECTION;
   return 0;
 }
 
 export function estimatePrice(design: Design): PriceEstimate {
   const style = storageStyle(design.room);
-  const heightFactor = 0.6 + 0.4 * (design.height / 2100);
+  const heightFactor = 1; // Room height does not stretch the standard interior.
   let total = 0;
   for (const wall of activeWalls(design.shape)) {
     for (const bay of getRun(design, wall)) {
@@ -36,6 +35,7 @@ export function estimatePrice(design: Design): PriceEstimate {
     }
   }
   total += CORNER[design.shape] ?? 0;
+  if(design.height>=2200)total+=(design.upperShelves??0)*activeWalls(design.shape).reduce((n,w)=>n+getRun(design,w).length,0)*PER_SHELF;
   if (design.room === "Build-out") total += SIDE_PANELS;
   total += frontPrice(design, design.doors);
   const mid = round(total, 10);

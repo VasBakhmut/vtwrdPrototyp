@@ -370,3 +370,5 @@
 .pl .width-note{margin:8px 0 0}
 .pl .bay-actions{flex-wrap:wrap}
 .pl .bay-actions button{min-width:calc(50% - 6px)}
+.pl-fronts button[aria-pressed="true"]{border-color:var(--olive,#454b3e);background:#eeefe3;box-shadow:inset 0 0 0 1px var(--olive,#454b3e)}
+.pl-fields select{width:100%;min-height:44px;padding:10px;border:1px solid #d8d8cf;border-radius:8px;background:#fff;color:inherit}

@@ -23,7 +23,7 @@ test('door retail tiers are consistent',()=>{
 test('all packages have consistent public retail and cart prices',()=>{
  const shop=require('../lib/commerce.ts');
  const expected=[43737,47005,57310,89531,140474,93716,145594,40872,39889,82577,19774,41605];
- readyProducts.forEach((r,i)=>{const p=shop.findProduct('pkg:'+r.id);assert.equal(shop.startingPrice(p),expected[i]);assert.equal(shop.resolveLine({productId:p.id,options:{},addons:[],qty:2}).total,expected[i]*2);});
+ readyProducts.forEach((r,i)=>{const p=shop.findProduct('pkg:'+r.id);if(r.category==='Freestanding'){assert.equal(shop.startingPrice(p),null);assert.equal(shop.resolveLine({productId:p.id,options:{},addons:[],qty:2}),null);return;}assert.equal(shop.startingPrice(p),expected[i]);assert.equal(shop.resolveLine({productId:p.id,options:{},addons:[],qty:2}).total,expected[i]*2);});
 });
 test('service destinations have assets and valid portfolio and layout links',()=>{
  assert.equal(serviceContent.length,9);
@@ -56,8 +56,8 @@ test('home and Services share the same eight spaces and project links remain uni
  assert.equal(new Set(projectCases.map(p=>p.slug)).size,16);
 });
 test('every package has a real render and a fitting editable source layout',()=>{
- assert.equal(readyProducts.length,12);
- assert.equal(new Set(readyProducts.map(p=>p.id)).size,12);
+ assert.equal(readyProducts.length,15);
+ assert.equal(new Set(readyProducts.map(p=>p.id)).size,15);
  for(const p of readyProducts){
   assert(fs.statSync(path.join(__dirname,'../public',p.image)).size>10000,p.id);
   for(const wall of model.activeWalls(p.design.shape))assert(model.layoutFits(model.getRun(p.design,wall),model.runWidth(p.design,wall)),p.id+' '+wall);
