@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 import { Bay, Wall, bayWidths, boundaryUsesCleat, wallCleats, defaultRun, hasDrawers, railCount, railLevels, drawerFronts, drawerGeometry, uprightDepth, isOpenRoom, shelfLevels, storageStyle, storageTop } from "@/lib/planner-layouts";
 
-export type PreviewProps = { buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
+export type PreviewProps = { captureRef?: {current: (()=>string|null)|null}; buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
 
 /** Procedural floor: timber planks for rooms, plain concrete for garages. Cached per style; tiny and never disposed. */
 const floorCache = new Map<string, THREE.CanvasTexture>();
@@ -230,6 +230,15 @@ export function WardrobePreview(props: PreviewProps) {
     const tagPoint=new THREE.Vector3();
     const placeTags=()=>{if(!tags.length)return;const w=el.clientWidth,h=el.clientHeight;for(const t of tags){tagPoint.copy(t.pos).project(camera);const show=tagPoint.z>-1&&tagPoint.z<1;t.el.style.display=show?"":"none";if(show)t.el.style.transform=`translate(-50%,-50%) translate(${Math.round((tagPoint.x*.5+.5)*w)}px,${Math.round((-tagPoint.y*.5+.5)*h)}px)`;}};
     const draw=()=>{renderer.render(scene,camera);placeTags();};
+    if(props.captureRef)props.captureRef.current=()=>{
+      try {
+        draw();
+        const copy=document.createElement('canvas'),source=renderer.domElement;
+        const ratio=Math.min(1,1200/source.width);copy.width=Math.round(source.width*ratio);copy.height=Math.round(source.height*ratio);
+        copy.getContext('2d')!.drawImage(source,0,0,copy.width,copy.height);
+        return copy.toDataURL('image/jpeg',.82);
+      } catch {return null;}
+    };
     function resize(){
       const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
       const aspect=w/h;
@@ -259,7 +268,7 @@ export function WardrobePreview(props: PreviewProps) {
     // OrbitControls emits change during interaction; no perpetual idle GPU loop.
     controls.update();draw();
     const redraw=()=>draw();controls.addEventListener("change",redraw);
-    return ()=>{if(!props.thumbnail)cameraMemory.current={key:cameraKey,position:camera.position.clone(),target:controls.target.clone()};observer.disconnect();controls.removeEventListener("change",redraw);tags.forEach((t)=>t.el.remove());controls.dispose();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",click);scene.traverse(o=>{if(o instanceof THREE.Mesh || o instanceof THREE.Line)o.geometry.dispose();});materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.map?.dispose();};
+    return ()=>{if(props.captureRef)props.captureRef.current=null;if(!props.thumbnail)cameraMemory.current={key:cameraKey,position:camera.position.clone(),target:controls.target.clone()};observer.disconnect();controls.removeEventListener("change",redraw);tags.forEach((t)=>t.el.remove());controls.dispose();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",click);scene.traverse(o=>{if(o instanceof THREE.Mesh || o instanceof THREE.Line)o.geometry.dispose();});materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.map?.dispose();};
   },[visible,props.buildOutType,props.upperShelves,props.upperShelfWidth,props.productView,props.bays,props.width,props.height,props.depth,props.depthB,props.depthC,props.finish,props.doors,props.showDoors,props.shape,props.wallB,props.wallC,props.selected,props.view,props.zoomed,props.thumbnail,props.room,props.leftBays,props.rightBays,props.selectedWall,labelKey]);
   useEffect(()=>{focusRef.current=props.focusWall??null;host.current?.querySelectorAll<HTMLElement>(".wall-tag").forEach((n)=>n.classList.toggle("hl",n.dataset.wall===props.focusWall));},[props.focusWall]);
   return <div ref={host} className={props.thumbnail?"wardrobe-render wardrobe-thumbnail":"wardrobe-render"} role="img" aria-label={`Interactive ${props.shape??"Straight"} wardrobe with ${props.bays.length} sections in ${props.finish}`}>{unavailable&&<p className="render-unavailable">The 3D preview needs WebGL. You can still choose and save your layout below.</p>}</div>;

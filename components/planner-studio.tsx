@@ -11,6 +11,8 @@ import { LayoutEditor } from "./planner-layout-editor";
 import { buildPlannerResult, customerSummary } from "@/lib/planner-result";
 import { findPlannerTemplate } from "@/lib/planner-templates";
 import "./planner-v3.css";
+import { ProductDiagram } from './product-diagram';
+import { designAttachments, designSheetHtml } from '@/lib/design-drawings';
 
 const Preview = dynamic(() => import("./wardrobe-preview").then((m) => m.WardrobePreview), { ssr: false, loading: () => <div className="preview-loading">Preparing your wardrobe…</div> });
 
@@ -49,6 +51,8 @@ export function PlannerStudio() {
   const [section, setSection] = useState<"type" | "shape" | "size" | null>("type");
   const toggleSection = (id: "type" | "shape" | "size") => setSection((s) => (s === id ? null : id));
   const scroller = useRef<HTMLDivElement>(null);
+  const [savedVisual,setSavedVisual]=useState<string|null>(null);
+  const captureRef=useRef<(()=>string|null)|null>(null);
 
   const update = (patch: Partial<Design>) => { setPast((p) => [...p, structuredClone(design)].slice(-30)); setFuture([]); setDesign((d) => normaliseFront({ ...d, ...patch })); setSaved(false); setNotice(""); };
   const undo = () => { if (!past.length) return; setFuture((f) => [structuredClone(design), ...f]); setDesign(past[past.length - 1]); setPast((p) => p.slice(0, -1)); setSelected(0); setActiveWall("back"); setSaved(false); };
@@ -69,7 +73,7 @@ export function PlannerStudio() {
   const priceText = formatEstimate(price);
 
   useEffect(() => { const template = templateId ? findPlannerTemplate(templateId) : null; if (template) { const cabinet=isCarcass(template.design); setDesign(normaliseFront({...structuredClone(template.design),doors:cabinet?'Hinged':'Open wardrobe'})); setPast([]);setFuture([]);setSaved(false);setShowDoors(cabinet);setStep(2); setTab("sections"); setSelected(0); setActiveWall("back"); } }, [templateId]);
-  useEffect(() => { try { const raw = localStorage.getItem("vt-wardrobe-design-v2"); if (raw) { const item = JSON.parse(raw); if (item.version === 2) setStored(readSavedDesign(item.design)); } } catch { /* Fresh design remains available without browser storage. */ } }, []);
+  useEffect(() => { try { const raw = localStorage.getItem("vt-wardrobe-design-v2"); if (raw) { const item = JSON.parse(raw); if (item.version === 2) {setStored(readSavedDesign(item.design));setSavedVisual(item.attachments?.visual?.dataUrl??null);} } } catch { /* Fresh design remains available without browser storage. */ } }, []);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [step, tab, section]);
   useEffect(() => { if (openRoom && tab === "front") setTab("layouts"); }, [openRoom, tab]);
   // Doors are drawn while choosing them and on the review; the layout tabs show the inside so sections stay clickable.
@@ -79,13 +83,20 @@ export function PlannerStudio() {
   const save = () => {
     if (!result) { setNotice("Complete valid dimensions before saving."); return; }
     try {
-      localStorage.setItem("vt-wardrobe-design-v2", JSON.stringify({ version: 2, design, estimate: estimateRecord }));
+      const attachments=designAttachments(design,captureRef.current?.()??null);
+      localStorage.setItem("vt-wardrobe-design-v2", JSON.stringify({ version: 2, design, estimate: estimateRecord, attachments }));
       localStorage.setItem("vt-wardrobe-design", JSON.stringify({ ...design, wallA: width, estimate: estimateRecord }));
-      localStorage.setItem("vt-wardrobe-result-v1", JSON.stringify({ customer: customerSummary(result), specification: result }));
-      setStored(structuredClone(design)); setSaved(true);
+      localStorage.setItem("vt-wardrobe-result-v1", JSON.stringify({ customer: customerSummary(result), specification: result, attachments }));
+      setStored(structuredClone(design)); setSavedVisual(attachments.visual?.dataUrl??null); setSaved(true);
+      if(!attachments.visual)setNotice("Design and 2D plans saved. The 3D image is unavailable on this device.");
     } catch { setNotice("This browser could not save your design. Keep this page open while requesting a measure."); }
   };
-  const downloadSummary = () => { if (!result) return; const blob = new Blob([JSON.stringify(customerSummary(result), null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "vt-wardrobe-design-summary.json"; a.click(); URL.revokeObjectURL(url); };
+  const downloadSummary = () => { if (!result) return; const blob = new Blob([JSON.stringify({customer:customerSummary(result),design,attachments:designAttachments(design,captureRef.current?.()??null)}, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "vt-wardrobe-design-summary.json"; a.click(); URL.revokeObjectURL(url); };
+  const downloadSheet=()=>{
+    const html=designSheetHtml(design,designAttachments(design,captureRef.current?.()??null));
+    const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+    const a=document.createElement('a');a.href=url;a.download='vt-wardrobe-design-sheet.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   const quoteHref = `/free-quote?source=planner&room=${encodeURIComponent(room)}&shape=${encodeURIComponent(shape)}`;
 
   const selectSolution = (name: string) => {
@@ -174,7 +185,7 @@ export function PlannerStudio() {
 
       <section className="pl-stage" aria-label="3D preview">
         <div className="planner-scene live-scene pl-scene">
-          <Preview buildOutType={design.buildOutType} upperShelves={design.upperShelves} upperShelfWidth={design.upperShelfWidth} bays={bays} width={width} height={height} depth={depth} depthB={wallDepth(design, "left")} depthC={wallDepth(design, "right")} finish={finish} doors={doors} showDoors={showDoors} shape={shape} wallB={wallB} wallC={wallC} room={room} leftBays={leftBays} rightBays={rightBays} selectedWall={wall} wallLabels={wallLabels} focusWall={focusWall} selected={step === 2 && tab === "sections" ? selected : -1} onSelect={(index, selectedWall) => { setActiveWall(selectedWall); setSelected(index); setStep(2); setTab("sections"); }} view={view} zoomed={zoomed} />
+          <Preview captureRef={captureRef} buildOutType={design.buildOutType} upperShelves={design.upperShelves} upperShelfWidth={design.upperShelfWidth} bays={bays} width={width} height={height} depth={depth} depthB={wallDepth(design, "left")} depthC={wallDepth(design, "right")} finish={finish} doors={doors} showDoors={showDoors} shape={shape} wallB={wallB} wallC={wallC} room={room} leftBays={leftBays} rightBays={rightBays} selectedWall={wall} wallLabels={wallLabels} focusWall={focusWall} selected={step === 2 && tab === "sections" ? selected : -1} onSelect={(index, selectedWall) => { setActiveWall(selectedWall); setSelected(index); setStep(2); setTab("sections"); }} view={view} zoomed={zoomed} />
           <div className="scene-badge">Live 3D · Design preview</div>
           {!openRoom && doors !== "Open wardrobe" && <button className="doors-toggle" type="button" aria-pressed={showDoors} onClick={() => setShowDoors((v) => !v)}>{showDoors ? "Look inside" : "Show doors"}</button>}
           <div className="scene-footer">
@@ -245,7 +256,7 @@ export function PlannerStudio() {
               <ol className="pl-next"><li><b>We review your design</b><span>A designer checks it and gets in touch.</span></li><li><b>Free on-site measure</b><span>We confirm sizes, corners and fixings.</span></li><li><b>Fixed quote, then we build and install</b><span>You approve the final price before anything starts.</span></li></ol>
             </section>
             {notice && <p className="layout-review" role="status">{notice}</p>}
-            {result && <button type="button" className="layout-action" onClick={downloadSummary}>Download design summary</button>}
+            {result && <><details className="pl-drawing-review"><summary>2D plans · all walls</summary><ProductDiagram design={design}/></details><button type="button" className="layout-action" onClick={downloadSheet}>Download 3D + 2D design sheet</button><button type="button" className="layout-action" onClick={downloadSummary}>Download design data</button><small>Save includes the current 3D view and dimensioned plans on this device.</small></>}
           </>}
         </div>
 
@@ -261,7 +272,7 @@ export function PlannerStudio() {
       </aside>
     </div>
 
-    {panel && <div className="planner-dialog-backdrop" onClick={() => setPanel(null)}><section className="planner-dialog" role="dialog" aria-modal="true" aria-label={panel === "help" ? "Measuring help" : "Saved design"} onClick={(e) => e.stopPropagation()}><button type="button" autoFocus className="dialog-close" onClick={() => setPanel(null)} aria-label="Close">×</button>{panel === "help" ? <><h2>A few simple measurements.</h2><p>Measure wall to wall at the top, middle and bottom. Note the smallest width, ceiling height and available depth.</p><p>For L and U layouts, measure the side walls too. VT will check corners, skirting, door clearance and supports during your free measure.</p></> : <><h2>{stored ? "Pick up where you left off." : "Keep your favourite layout."}</h2><p>{stored ? `${stored.room} · ${stored.layout} · ${stored.width} mm` : "Save your design to return to it on this device."}</p>{stored && <button type="button" className="button" onClick={() => { update(structuredClone(stored)); setActiveWall("back"); setSelected(0); setSaved(true); setShowDoors(false); setPanel(null); }}>Restore saved design</button>}<button type="button" className="layout-action" onClick={save}>Save current design</button></>}</section></div>}
+    {panel && <div className="planner-dialog-backdrop" onClick={() => setPanel(null)}><section className="planner-dialog" role="dialog" aria-modal="true" aria-label={panel === "help" ? "Measuring help" : "Saved design"} onClick={(e) => e.stopPropagation()}><button type="button" autoFocus className="dialog-close" onClick={() => setPanel(null)} aria-label="Close">×</button>{panel === "help" ? <><h2>A few simple measurements.</h2><p>Measure wall to wall at the top, middle and bottom. Note the smallest width, ceiling height and available depth.</p><p>For L and U layouts, measure the side walls too. VT will check corners, skirting, door clearance and supports during your free measure.</p></> : <><h2>{stored ? "Pick up where you left off." : "Keep your favourite layout."}</h2><p>{stored ? `${stored.room} · ${stored.layout} · ${stored.width} mm` : "Save your design to return to it on this device."}</p>{stored && <details className="saved-plan-attachments"><summary>Saved 3D view &amp; 2D plans</summary>{savedVisual && <img src={savedVisual} alt="Saved 3D wardrobe design"/>}<ProductDiagram design={stored}/></details>}{stored && <button type="button" className="button" onClick={() => { update(structuredClone(stored)); setActiveWall("back"); setSelected(0); setSaved(true); setShowDoors(false); setPanel(null); }}>Restore saved design</button>}<button type="button" className="layout-action" onClick={save}>Save current design</button></>}</section></div>}
   </main>;
 }
 

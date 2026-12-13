@@ -223,3 +223,7 @@ body:not(:has(main>.home-first-screen,main>.collection-hero,main>.process-hero-v
 .pv-lightbox-controls{position:absolute;bottom:20px;left:24px;right:24px;display:flex;align-items:center;justify-content:center;gap:20px;font-size:14px;text-align:center}
 .pv-lightbox-controls button{width:48px;height:44px;border:1px solid #777;background:#282b25;color:#fff;font-size:22px;cursor:pointer;flex-shrink:0}
 @media(max-width:600px){.pv-lightbox{padding:76px 8px 90px}.pv-lightbox-controls{left:12px;right:12px;font-size:12px;gap:12px}}
+.technical-drawings figure{border-radius:0;padding:8px;background:#fff}
+.technical-drawings svg{max-height:none;height:auto;width:100%}
+.technical-drawings figcaption{font-size:11px;text-transform:uppercase}
+

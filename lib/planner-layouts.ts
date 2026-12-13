@@ -39,12 +39,15 @@ export function supportsSpacing(kind:BayKind){return ["drawers","shelves","shoes
 export function replaceBay(kind:BayKind,room:string):Bay{return kind==="shelves"&&storageStyle(room)!=="wardrobe"?defaultRoomBay(room):defaultBay(kind);}
 export const STORAGE_TOP = 1800;
 export function storageTop(height:number){return Math.min(STORAGE_TOP,height-150);}
-export function railLevels(kind:BayKind,height:number):number[]{const top=storageTop(height)-120;return railCount(kind)===2?[top,top/2]:railCount(kind)===1?[top]:[];}
+export function railLevels(kind:BayKind,height:number):number[]{const shelf=storageTop(height),top=shelf-48;return railCount(kind)===2?[top,(shelf-120)/2]:railCount(kind)===1?[top]:[];}
 // Preview geometry, not a fabrication specification. Shared with SVG cards.
 export const drawerGeometry={count:4,bottom:100,pitch:180,frontHeight:170,cap:820} as const;
 export function drawerFronts(){return Array.from({length:drawerGeometry.count},(_,i)=>({bottom:drawerGeometry.bottom+i*drawerGeometry.pitch,height:drawerGeometry.frontHeight}));}
 export function uprightDepth(bays:Bay[],room:string,y:number,depth:number):number{
-  const cabinet=bays.some(b=>hasDrawers(b.kind)||storageStyle(room)==="wardrobe"&&(["shelves","shoes"].includes(b.kind)||b.kind==="low-shoes"&&y<=b.shelves*200));
+  // A shelf-bearing bay needs continuous sides at the shelf depth, including
+  // hanging + shoes and low shoe cabinets. A single mid-height sample must not
+  // turn their sides into recessed 290 mm hanging-only supports.
+  const cabinet=bays.some(b=>hasDrawers(b.kind)||storageStyle(room)==="wardrobe"&&(b.shelves>0||["shelves","shoes","low-shoes"].includes(b.kind)));
   return cabinet?Math.min(445,depth):supportDepth(depth);
 }
 export function validBay(value:unknown,room?:string):value is Bay{
@@ -110,6 +113,25 @@ export function fitPreset(bays: Bay[], width: number, extra?: Bay): Bay[] {
   while (!layoutFits(result,width) && result.length < 8 && bayWidths(result,width).some(w=>w>1000)) result.push({...addition});
   return result;
 }
+/** Keep photographic starting layouts intact; customisation is an explicit action. */
+export function presetForWidth(p:LayoutPreset,width:number,room:string):Bay[]{
+  return p.id.startsWith('photo-')?p.bays.map(b=>({...b})):fitPreset(p.bays,width,defaultRoomBay(room));
+}
+export function layoutFitExplanation(bays:Bay[],width:number):string {
+  if(layoutFits(bays,width))return '';
+  const sizes=bayWidths(bays,width),wide=sizes.findIndex(w=>w>BAY_MAX_WIDTH),narrow=sizes.findIndex(w=>w<BAY_MIN_WIDTH);
+  if(wide>=0)return `On your ${Math.round(width)} mm wall, section ${wide+1} would be ${Math.round(sizes[wide])} mm wide. This planner currently allows up to ${BAY_MAX_WIDTH} mm per section. Add a divider/section in the custom editor, or reduce the wall width.`;
+  if(narrow>=0)return `On your ${Math.round(width)} mm wall, section ${narrow+1} has ${Math.max(0,Math.round(sizes[narrow]))} mm available; it needs at least ${BAY_MIN_WIDTH} mm. Use fewer sections or a wider opening. Drawer sections stay 508 mm wide.`;
+  return 'The fixed section widths do not fill this wall. Open the custom editor and leave one section on Automatic, or revise the widths.';
+}
+/** Split only the selected bay, preserving its allocated span and all other bays. */
+export function splitBay(bays:Bay[],index:number,width:number):Bay[]|null {
+  const b=bays[index];if(!b||hasDrawers(b.kind)||bays.length>=8)return null;
+  const half=(bayWidths(bays,width)[index]-16)/2;
+  if(half<BAY_MIN_WIDTH)return null;
+  const next=[...bays.slice(0,index),{...b,width:half},{...b,width:half},...bays.slice(index+1)];
+  return layoutFits(next,width)?next:null;
+}
 export function defaultRun(room:string,width:number): Bay[] {
   const template=presetsForRoom(room)[0].bays;
   const fitted=fitPreset(template,width,defaultRoomBay(room));
@@ -157,8 +179,8 @@ export function wallCleatFace(room:string){return storageStyle(room)==='wardrobe
 /** Physical wall fixings shared by the renderer, elevation and parts export. */
 export function wallCleats(bay:Bay,room:string,height:number,depth:number){
   const top=storageTop(height)-8, rails=railLevels(bay.kind,height);
-  // All rail cleats have the same narrow horizontal profile. Never extend the
-  // upper fixing vertically to bridge the gap up to the top shelf.
+  // The upper 80 mm cleat meets the underside of the 16 mm top shelf.
+  // Its rail centre is 40 mm below that edge; lower cleats keep the same profile.
   if(rails.length)return rails.map(y=>({bottom:y-40,top:y+40,depth:Math.min(290,depth)}));
   return [{bottom:top-wallCleatFace(room),top,depth:Math.min(445,depth)}];
 }
