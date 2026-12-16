@@ -10,7 +10,7 @@ export type DoorContent = {
 
 const shared = {
   included: ['Free on-site measure of your opening', 'Doors manufactured to your measured size', 'Top and bottom track system suited to your opening', 'Professional installation across metropolitan Melbourne', 'Final check that doors slide smoothly and sit flush'],
-  specsBase: [['Door type', 'Sliding wardrobe doors on a track'], ['Made to', 'Your measured opening, confirmed after a free measure'], ['Service area', 'Metropolitan Melbourne, including Bayside and the South-East']] as [string, string][],
+  specsBase: [['Door type', 'Sliding wardrobe doors on a track'], ['Made to', 'Your measured opening, confirmed after a free measure'], ['Service area', 'Metropolitan Melbourne, including Bayside, the South-East and the Mornington Peninsula']] as [string, string][],
 };
 
 export const doorContent: Record<string, DoorContent> = {

@@ -3,10 +3,10 @@
 .collection-page .pcat{padding-inline:0}
 .pcat-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .pcat-filters{display:flex;gap:8px;flex-wrap:wrap}
-.pcat-filters button{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:transparent;font-size:14px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
-.pcat-filters button span{font-size:11px;opacity:.65}
-.pcat-filters button:hover{border-color:var(--olive)}
-.pcat-filters button[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+
+
+
+
 .pcat-sort{display:flex;align-items:center;gap:10px;font-size:13px;color:#55564e}
 .pcat-sort select{min-height:44px;padding:0 34px 0 12px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231e1e1c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;font-size:14px;color:var(--timber);cursor:pointer}
 .pcat-count{margin:18px 0 20px;font-size:13px;color:#66675e}

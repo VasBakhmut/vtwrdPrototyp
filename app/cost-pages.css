@@ -1,0 +1,60 @@
+/* Price pages and long-form guides: tables, example cards and package cards. */
+.doc-page-wide .doc-body{max-width:62rem}
+.doc-body h3{font:500 1.15rem/1.3 var(--display);margin:0 0 .4rem}
+.quick-answer{border:1px solid var(--line);border-left:3px solid var(--olive);background:#faf9f6;padding:1.2rem 1.4rem}
+.quick-answer p{margin:0}
+.quick-answer b{font-weight:600}
+.price-table-wrap{min-width:0}
+.table-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);background:#fff}
+.table-scroll:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
+.price-table{width:100%;border-collapse:collapse;font-size:.88rem;line-height:1.4;min-width:34rem}
+.price-table caption{caption-side:top;text-align:left;padding:.9rem 1rem;font-weight:600;background:#faf9f6;border-bottom:1px solid var(--line)}
+.price-table th,.price-table td{padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.price-table thead th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#66665f;font-weight:500;white-space:nowrap}
+.price-table tbody th{font-weight:500}
+.price-table tbody tr:last-child>*{border-bottom:0}
+.price-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.price-note{margin:.6rem 0 0!important;font-size:.82rem;color:#66665f;line-height:1.55}
+.example-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}
+.example-card{border:1px solid var(--line);background:#faf9f6;padding:1.2rem}
+.example-card p{font-size:.9rem;margin:0 0 .9rem!important}
+.example-card dl{margin:0;display:grid;gap:.4rem}
+.example-card dl>div{display:flex;justify-content:space-between;gap:1rem;font-size:.85rem}
+.example-card dt{color:#4d4d47}
+.example-card dd{margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.example-card .total{border-top:1px solid var(--line);padding-top:.6rem;margin-top:.3rem;font-weight:600}
+.example-card .total dt{color:inherit}
+.price-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(17rem,100%),1fr));gap:1.2rem}
+.price-card{display:flex;flex-direction:column;border:1px solid var(--line);background:#faf9f6;min-width:0}
+.price-card figure{position:relative;margin:0;aspect-ratio:4/3;background:#ecebe6}
+.price-card>div{padding:1rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
+.price-card h3{margin:0}
+.price-card p{margin:0!important;font-size:.85rem;color:#4d4d47}
+.price-card .from{font:500 1.5rem/1.1 var(--display);margin-top:.4rem}
+.price-card .from-note{font-size:.72rem!important;color:#66665f!important}
+.price-card .text-link{margin-top:auto;padding-top:.6rem}
+.guide-table{margin:1rem 0 0}
+.guide-bullets{margin:.8rem 0 0;padding-left:1.2rem;line-height:1.65}
+.guide-related{margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+.guide-related h2{font:500 1.3rem/1.2 var(--display);margin:0 0 .6rem}
+.guide-related ul{margin:0;padding-left:1.1rem;line-height:1.8}
+.guide-faq{margin-top:2.2rem}
+.guide-faq h2{font:500 1.5rem/1.2 var(--display);margin:0 0 .8rem}
+@media(max-width:600px){.price-table{font-size:.82rem}.price-table th,.price-table td{padding:.6rem .7rem}}
+.doc-body .guide-card-title{font:500 1.15rem/1.3 var(--display);margin:0}
+.planner-about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3rem;padding:4rem 7.2vw 5rem;background:#f3f2ee}
+.planner-about>div{min-width:0}
+.planner-about h2{font:500 1.6rem/1.2 var(--display);letter-spacing:-.02em;margin:0 0 .8rem}
+.planner-about p{line-height:1.7;margin:0 0 .8rem;max-width:40rem}
+.planner-about a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){.planner-about{grid-template-columns:minmax(0,1fr);gap:2rem;padding:3rem 24px 4rem}}
+.suburb-example{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1.4rem;align-items:center;border:1px solid var(--line);background:#faf9f6}
+.suburb-example figure{position:relative;margin:0;min-height:260px;height:100%}
+.suburb-example>div{padding:1.4rem 1.4rem 1.4rem 0;min-width:0}
+.suburb-example h2{margin-top:0}
+@media(max-width:700px){.suburb-example{grid-template-columns:minmax(0,1fr);gap:0}.suburb-example figure{min-height:230px}.suburb-example>div{padding:1.1rem 1.1rem 1.3rem}}
+.suburb-example .text-link{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.doc-body li+li{margin-top:.55rem}
+.footer-directory .footer-credit{grid-column:1/-1;margin:0;padding-top:14px;text-align:center;font-size:.72rem;letter-spacing:.04em;opacity:.55}
+.footer-directory .footer-credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.footer-directory .footer-credit a:hover,.footer-directory .footer-credit a:focus-visible{opacity:1}

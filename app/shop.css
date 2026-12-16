@@ -109,10 +109,6 @@ body:not(:has(main>.home-first-screen,main>.collection-hero,main>.process-hero-v
 .ps-delivery h2,.ps-faq h2,.ps-related h2,.ps-cta h2{font:400 clamp(26px,2.6vw,38px)/1.1 var(--display);letter-spacing:-.03em;margin:0}
 .ps-delivery>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px}
 .ps-delivery h3{font:600 14px var(--sans);margin:0 0 8px}.ps-delivery p{margin:0;font-size:14px;line-height:1.65;color:#33342e}
-.ps-faq details{border-bottom:1px solid var(--line);padding:18px 0}.ps-faq details:first-child{border-top:1px solid var(--line)}
-.ps-faq summary{display:flex;justify-content:space-between;gap:20px;cursor:pointer;list-style:none;font-size:16px;font-weight:500}
-.ps-faq summary::-webkit-details-marker{display:none}.ps-faq summary span{transition:transform .2s;font-size:20px;line-height:1}.ps-faq details[open] summary span{transform:rotate(45deg)}
-.ps-faq details p{font-size:15px;line-height:1.7;margin:12px 0 0;max-width:64ch;color:#33342e}
 .ps-related{padding:56px 0;border-top:1px solid var(--line)}
 .ps-related-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:26px}
 
@@ -206,7 +202,7 @@ body:not(:has(main>.home-first-screen,main>.collection-hero,main>.process-hero-v
 .pv-planner-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;border:1px solid var(--line);background:var(--paper,#f3f2ef);font-size:12px;text-decoration:none}
 .pv-schematic{position:absolute;inset:0;overflow:auto;padding:24px 18px 40px;background:#faf9f6;color:#333}
 .product-drawings{width:100%;display:grid;gap:12px}
-.product-drawings figure{margin:0;padding:14px;border:1px solid var(--line);background:#fff;border-radius:6px}
+.product-drawings figure{margin:0;padding:14px;border:1px solid var(--line);background:#fff;border-radius:0}
 .product-drawings figcaption{font-size:13px;font-weight:600;letter-spacing:.04em;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
 .product-drawings svg{display:block;width:100%;height:auto;max-height:360px}
 .product-drawings p,.pv-schematic>p{font-size:12px;line-height:1.5;margin:0}

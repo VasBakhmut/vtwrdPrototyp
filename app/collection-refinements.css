@@ -37,7 +37,6 @@
 .collection-page .catalog-how li>b{font-size:.8rem;padding-top:2px}
 .collection-page .catalog-faq{margin:48px 0;gap:64px;grid-template-columns:1fr 1.35fr;align-items:start}
 .collection-page .catalog-faq h2{font-size:clamp(2rem,3vw,3rem);max-width:420px}
-.collection-page .catalog-faq details{padding:14px 0}.collection-page .catalog-faq summary{display:flex;justify-content:space-between;gap:16px;list-style:none;font-size:.95rem}.collection-page .catalog-faq summary:after{content:'+';font-size:1.3rem}.collection-page .catalog-faq details[open] summary:after{content:'−'}
 .projects-index .collection-hero>img{object-position:80% 48%;width:60%!important;left:auto!important;right:0!important}
 .projects-index .collection-hero-shade{background:linear-gradient(90deg,#24291f 35%,rgba(36,41,31,.85) 48%,rgba(36,41,31,.08) 80%)}
 .portfolio-heading{display:flex;justify-content:space-between;align-items:end;gap:32px;padding:40px 0 28px;scroll-margin-top:96px}

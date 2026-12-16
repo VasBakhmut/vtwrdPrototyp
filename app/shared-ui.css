@@ -1,0 +1,18 @@
+/* Shared interactive primitives. Page wrappers own placement, never appearance. */
+.vt-filters{display:flex;gap:8px;flex-wrap:wrap}
+.vt-filters button{min-height:44px;padding:10px 16px;display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:0;background:transparent;color:var(--timber);font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.vt-filters button span{font-size:11px;opacity:.65}
+.vt-filters button:hover{border-color:var(--olive)}
+.vt-filters button[aria-pressed=true]{background:var(--olive);border-color:var(--olive);color:#fff}
+.vt-filters button:focus-visible{outline:2px solid var(--olive);outline-offset:3px}
+
+/* Native details remains keyboard accessible and works without client JavaScript. */
+#main .vt-faq-item{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:16px 0}
+#main .vt-faq-item summary{display:flex;justify-content:space-between;align-items:center;gap:16px;list-style:none;cursor:pointer;font:400 15px/1.5 var(--sans);color:var(--timber)}
+#main .vt-faq-item summary::-webkit-details-marker{display:none}
+#main .vt-faq-item summary::after{content:none}
+#main .vt-faq-item summary:focus-visible{outline:2px solid var(--olive);outline-offset:4px}
+#main .vt-faq-indicator{flex:none;width:20px;text-align:center;font-size:20px;line-height:1;transform:none}
+.vt-faq-indicator::before{content:'+'}
+.vt-faq-item[open] .vt-faq-indicator::before{content:'−'}
+#main .vt-faq-item>p{margin:12px 0 0;font-size:14px;line-height:1.7;color:var(--timber)}

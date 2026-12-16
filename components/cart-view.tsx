@@ -31,7 +31,7 @@ export function CartView() {
 
   return <div className="cart-layout">
     <ul className="cart-lines" aria-label="Items in your cart">{resolved.map(({ r, key }) => <li key={key}>
-      <Link className="cart-thumb" href={r.product.url}><Image src={r.product.image} alt="" fill sizes="140px" /></Link>
+      <Link className="cart-thumb" href={r.product.url}><Image src={r.product.image} alt={r.product.name} fill sizes="140px" /></Link>
       <div className="cart-info"><p className="eyebrow">{r.product.category} · {r.product.sku}</p><h2><Link href={r.product.url}>{r.product.name}</Link></h2><ul className="cart-spec">{r.summary.map((t) => <li key={t}>{t}</li>)}</ul>
         <div className="cart-controls"><label>Qty<select value={r.qty} onChange={(e) => setQty(key, Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n}>{n}</option>)}</select></label><button type="button" className="text-link" onClick={() => remove(key)}>Remove</button></div></div>
       <strong className="cart-line-total">{formatPrice(r.total)}</strong>
@@ -43,6 +43,7 @@ export function CartView() {
         <div className="cart-due"><dt>Due today</dt><dd>{formatPrice(due)}</dd></div></dl>
       {totals.bundle && <p className="cart-note"><b>Wardrobe and doors in one order</b>Standard installation charges are included for selected items. Metro delivery is included if installation is selected.</p>}
       {totals.quoteServices.length > 0 && <div className="cart-note"><b>Site preparation · assessed separately</b><ul className="cart-services">{totals.quoteServices.map((q) => <li key={q.product + q.service}>{q.service} · {q.product}</li>)}</ul>We review access, existing units and any preparation needed, then agree extra costs before work starts.</div>}
+      <p className="cart-note">Made to measure: you can cancel until the factory has finished making your order, but not after. No change-of-mind returns. <Link className="text-link" href="/returns-and-refunds">Returns, refunds and warranty</Link></p>
       <button type="button" className="button" onClick={checkout} disabled={busy}>{busy ? "Starting checkout…" : "Checkout"} <span aria-hidden>→</span></button>
       {error && <p className="cart-error" role="alert">{error} <Link href="/free-quote">Request a quote →</Link></p>}
       <ul><li>Secure online payment</li><li>Free measure confirms final dimensions before manufacture</li><li>Classic White standard · other finishes by special order</li></ul>

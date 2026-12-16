@@ -11,11 +11,11 @@ import { ProductSections } from '@/components/product-sections';
 import { ProductDiagram } from '@/components/product-diagram';
 import { getRun } from '@/lib/planner-layouts';
 import './../templates.css';
-import '../../shop.css';
 import '../../catalog.css';
 
+export const dynamicParams = false;
 export function generateStaticParams() { return readyProducts.map((p) => ({ slug: p.id })); }
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; const p = findReadyProduct(slug); return p ? pageMetadata(p.name + ' Storage Package', p.description, '/ready-layouts/' + p.id, p.image) : {}; }
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; const p = findReadyProduct(slug); return p ? pageMetadata(p.category === 'Freestanding' ? p.name : p.name + ' Storage Package', p.category === 'Freestanding' ? p.description : p.description + ' Adjust it in 3D, then request a free measure and quote in Melbourne.', '/ready-layouts/' + p.id, p.image) : {}; }
 
 export default async function PackagePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params, p = findReadyProduct(slug); if (!p) notFound();
@@ -28,7 +28,6 @@ export default async function PackagePage({ params }: { params: Promise<{ slug: 
   return <main id="main" className="product-page pv-page">
     <JsonLd data={breadcrumb([{ name: 'Home', path: '/' }, { name: 'Ready layouts', path: '/ready-layouts' }, { name: p.name, path: '/ready-layouts/' + p.id }])} />
     <JsonLd data={productJsonLd(product, p.body, { additionalProperty: [{ '@type': 'PropertyValue', name: 'Configuration', value: d.shape }, { '@type': 'PropertyValue', name: 'Starting finish', value: d.finish }] })} />
-    <JsonLd data={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: packageQuestions.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) }} />
     <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden>/</span><Link href="/ready-layouts">Ready layouts</Link><span aria-hidden>/</span><span>{p.name}</span></nav>
 <ProductView productId={product.id} design={d} quoteHref={'/free-quote?package=' + p.id} planHref={'/wardrobe-planner?template=' + p.id} highlights={highlights} crossSell={p.category === 'Built-in' ? { title: 'Add sliding doors to finish it', text: 'Add these cabinets to your cart, then choose your doors on the Sliding doors page. Order both together and you pay one delivery, and standard installation can be added to each item.', href: '/sliding-doors', label: 'Choose sliding doors →' } : undefined} included={['Free measure', 'Storage in 16 mm board', ...(cabinet ? ['Full carcass, back, base and plinth', 'Three hinged fronts in the quoted scope'] : []), ...(p.counts.rails ? ['Hanging rails'] : []), 'Standard small fixings']} />
     <ProductSections headline="What this layout includes." description={[p.body, cabinet ? 'The complete cabinet and selected facade are priced together after confirmation. No interior-only price is presented as the cost of the whole cabinet.' : 'The displayed price is for the standard white interior at the listed dimensions, including GST, hanging rails where shown and standard small fixings. Doors, delivery, installation, removal and upgrades are separate. Changes made in the 3D planner are quoted separately.', 'Dimensions describe this starting design, not a guaranteed fit. We check clearances, walls, supports and door access at your measure, then manufacture to the confirmed layout.']}

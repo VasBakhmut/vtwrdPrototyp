@@ -1,4 +1,5 @@
 "use client";
+import { FilterOptions } from "./filter-options";
 import { useMemo, useState } from "react";
 import { ProductCard, type CatalogItem } from "./product-card";
 
@@ -16,9 +17,7 @@ export function ProductCatalog({ id, items, groups, noun, label }: { id: string;
 
   return <section className="pcat" id={id} aria-label={label}>
     <div className="pcat-toolbar">
-      <div className="pcat-filters" role="group" aria-label={"Filter " + noun}>
-        {["All", ...groups].map((g) => <button type="button" key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>{g === "All" ? "All " + noun : g}<span>{g === "All" ? items.length : items.filter((i) => i.group === g).length}</span></button>)}
-      </div>
+      <FilterOptions className="pcat-filters" label={"Filter " + noun} value={group} onChange={setGroup} options={["All", ...groups].map(g => ({value:g,label:g==="All"?"All "+noun:g,count:g==="All"?items.length:items.filter(i=>i.group===g).length}))}/>
       <label className="pcat-sort">Sort<select value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label>
     </div>
     <p className="pcat-count" role="status" aria-live="polite">{shown.length} {shown.length === 1 ? noun.replace(/s$/, "") : noun}</p>

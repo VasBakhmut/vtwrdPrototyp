@@ -1,6 +1,7 @@
-import { type Design, type Wall, activeWalls, getRun, runWidth, bayWidths, shelfLevels, railLevels, hasDrawers, drawerFronts, drawerGeometry, boundaryUsesCleat, storageTop, wallCleats, wallDepth, isCarcass } from './planner-layouts';
+import { type Design, type Wall, activeWalls, getRun, runWidth, bayWidths, shelfLevels, railLevels, hasDrawers, drawerFronts, drawerGeometry, drawerOuterWidth, boundaryUsesCleat, storageTop, wallCleats, wallDepth, isCarcass } from './planner-layouts';
 
 export const escapeMarkup = (value: string) => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+import {slidingAccess,usesSliding} from './sliding-access';
 const names: Record<Wall,string> = {back:'WALL A',left:'LEFT WALL B',right:'RIGHT WALL C'};
 
 /** Shared by product galleries and saved design sheets. All dimensions come from the planner. */
@@ -27,12 +28,18 @@ export function elevationSvg(design: Design, wall: Wall): string {
   if(hasDrawers(bay.kind))drawerFronts().forEach(f=>{out+=board(offset,f.bottom,w,f.height)+line(x(offset+w*.4),y(f.bottom+f.height-20),x(offset+w*.6),y(f.bottom+f.height-20));});
   const upperCount=design.height-top>=400?Math.min(2,design.upperShelves??0):0;
   for(let row=0;row<upperCount;row++){const uw=Math.min(w,design.upperShelfWidth??1000);out+=board(offset+(w-uw)/2,top+(design.height-top)*(row+1)/(upperCount+1)-8,uw,16);}
+  if(hasDrawers(bay.kind))out+=text(x(offset+w/2),bottom+40,`${drawerOuterWidth(bay)} incl. sides`,9);
   out+=dimension(x(offset),x(offset+w),bottom+23,`${Math.round(w)}`);offset+=w+16;
  });
  for(let i=0;i<=bays.length;i++){
   const pos=16*i+sizes.slice(0,i).reduce((a,b)=>a+b,0);
   if(!carcass&&boundaryUsesCleat(bays,wall,i))wallCleats(bays[i===0?0:bays.length-1],design.room,design.height,wallDepth(design,wall)).forEach(c=>out+=board(pos,c.bottom,16,c.top-c.bottom));
   else out+=board(pos,carcass?100:0,16,top-(carcass?100:0)-8);
+ }
+ if(wall==='back'&&usesSliding(design)){
+  const access=slidingAccess(design);
+  out+=text(380,66,`${access.doorCount} SLIDING DOORS · JOIN ALLOWANCE 50 · ${access.valid?'NOMINAL ACCESS CHECK':'DRAWER ACCESS CONFLICT'}`,10);
+  access.zones.slice(1).forEach(z=>{const join=z.start-50;out+=line(x(join),y(top),x(join),bottom,'stroke="#777" stroke-dasharray="4 4"');});
  }
  const dx=x(width)+27;
  out+=line(dx,y(top),dx,bottom)+line(dx-4,y(top),dx+4,y(top))+line(dx-4,bottom,dx+4,bottom);

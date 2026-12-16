@@ -11,6 +11,8 @@ import { LayoutEditor } from "./planner-layout-editor";
 import { buildPlannerResult, customerSummary } from "@/lib/planner-result";
 import { findPlannerTemplate } from "@/lib/planner-templates";
 import "./planner-v3.css";
+import "./planner-mobile.css";
+import {alignSlidingDrawers,slidingAccess,usesSliding} from '@/lib/sliding-access';
 import { ProductDiagram } from './product-diagram';
 import { designAttachments, designSheetHtml } from '@/lib/design-drawings';
 
@@ -51,10 +53,18 @@ export function PlannerStudio() {
   const [section, setSection] = useState<"type" | "shape" | "size" | null>("type");
   const toggleSection = (id: "type" | "shape" | "size") => setSection((s) => (s === id ? null : id));
   const scroller = useRef<HTMLDivElement>(null);
+  // Presentation only: the mobile sheet never changes the design or history.
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const sheetGesture = useRef<{ y: number; moved: boolean } | null>(null);
   const [savedVisual,setSavedVisual]=useState<string|null>(null);
   const captureRef=useRef<(()=>string|null)|null>(null);
 
-  const update = (patch: Partial<Design>) => { setPast((p) => [...p, structuredClone(design)].slice(-30)); setFuture([]); setDesign((d) => normaliseFront({ ...d, ...patch })); setSaved(false); setNotice(""); };
+  const update = (patch: Partial<Design>) => {
+    const next=normaliseFront({...design,...patch}),aligned=alignSlidingDrawers(next);
+    setPast(p=>[...p,structuredClone(design)].slice(-30));setFuture([]);
+    setDesign(aligned??next);setSaved(false);
+    setNotice(aligned&&aligned!==next?'Drawer position adjusted to clear the sliding-door joins by 50 mm. Section order and drawer size are unchanged.':!aligned?'Drawers overlap a sliding-door join. Change the section order, choose a narrower drawer unit or change the front.':'');
+  };
   const undo = () => { if (!past.length) return; setFuture((f) => [structuredClone(design), ...f]); setDesign(past[past.length - 1]); setPast((p) => p.slice(0, -1)); setSelected(0); setActiveWall("back"); setSaved(false); };
   const redo = () => { if (!future.length) return; setPast((p) => [...p, structuredClone(design)]); setDesign(future[0]); setFuture((f) => f.slice(1)); setSelected(0); setActiveWall("back"); setSaved(false); };
 
@@ -63,7 +73,8 @@ export function PlannerStudio() {
   const isBuiltIn = room === "Built-in wardrobe" || room === "Build-out" || room === "Reach-in or niche";
   const isBuildOut = room === "Build-out";
   const wall = activeWalls(shape).includes(activeWall) ? activeWall : "back";
-  const valid = activeWalls(shape).every((w) => layoutFits(getRun(design, w), runWidth(design, w))) && (doors!=='Hinged'||hingedFits(design));
+  const access=slidingAccess(design);
+  const valid = access.valid && activeWalls(shape).every((w) => layoutFits(getRun(design, w), runWidth(design, w))) && (doors!=='Hinged'||hingedFits(design));
   const leftBays = useMemo(() => getRun(design, "left"), [room, wallB, depth, design.leftBays]);
   const rightBays = useMemo(() => getRun(design, "right"), [room, wallC, depth, design.rightBays]);
   const totals = countsForDesign(design);
@@ -81,7 +92,7 @@ export function PlannerStudio() {
 
   const estimateRecord = { low: price.low, high: price.high, currency: "AUD", indicative: true };
   const save = () => {
-    if (!result) { setNotice("Complete valid dimensions before saving."); return; }
+    if (!result || !valid) { setNotice("Resolve the layout and door-access warnings before saving."); return; }
     try {
       const attachments=designAttachments(design,captureRef.current?.()??null);
       localStorage.setItem("vt-wardrobe-design-v2", JSON.stringify({ version: 2, design, estimate: estimateRecord, attachments }));
@@ -154,7 +165,8 @@ export function PlannerStudio() {
     { eyebrow: "Step 3 of 3", title: "Review your design", text: "Check the details, then request your free measure." },
   ][step - 1];
 
-  return <main id="main" className={`planner-studio pl pl-step-${step}`}>
+  return <main id="main" className={`planner-studio pl pl-step-${step}`} data-mobile-sheet={mobileSheetOpen ? "open" : "closed"}>
+    <h1 className="sr-only">3D wardrobe planner for custom wardrobes in Melbourne</h1>
     <div className="pl-bar">
       <strong>Wardrobe constructor</strong>
       <nav aria-label="Design actions">
@@ -174,7 +186,7 @@ export function PlannerStudio() {
         <ol>{steps.map((s, i) => {
           const done = step > i + 1, value = [`${room} · ${shape}`, `${layout}${openRoom ? "" : " · " + frontLabel}`, ""][i];
           return <li key={s.name} className={step === i + 1 ? "active" : done ? "done" : ""}>
-            <button type="button" onClick={() => setStep(i + 1)} aria-current={step === i + 1 ? "step" : undefined}>
+            <button type="button" onClick={() => { setStep(i + 1); setMobileSheetOpen(true); }} aria-current={step === i + 1 ? "step" : undefined}>
               <b>{done ? <Check weight="bold" /> : i + 1}</b>
               <span>{s.name}<small>{done && value ? value : s.hint}</small></span>
             </button>
@@ -195,13 +207,21 @@ export function PlannerStudio() {
         </div>
       </section>
 
-      <aside className="pl-panel" aria-label="Design options">
-        <div className="pl-scroll" ref={scroller}>
-          <header className="pl-head"><span>{titles.eyebrow}</span><h1>{titles.title}</h1><p>{titles.text}</p></header>
+      <aside className="pl-panel" aria-label="Design options" onKeyDown={event => { if (event.key === "Escape" && mobileSheetOpen && window.matchMedia("(max-width: 900px)").matches) { setMobileSheetOpen(false); event.currentTarget.querySelector<HTMLButtonElement>(".pl-sheet-handle")?.focus(); } }}>
+        <button type="button" className="pl-sheet-handle" aria-expanded={mobileSheetOpen} aria-controls="planner-options-scroll" aria-label={mobileSheetOpen ? "Show full 3D" : "Open design options"}
+          onPointerDown={event => { sheetGesture.current = { y: event.clientY, moved: false }; event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerUp={event => { const gesture = sheetGesture.current; if (gesture && Math.abs(event.clientY - gesture.y) > 30) { gesture.moved = true; setMobileSheetOpen(event.clientY < gesture.y); } }}
+          onPointerCancel={() => { sheetGesture.current = null; }}
+          onClick={() => { if (!sheetGesture.current?.moved) setMobileSheetOpen(open => !open); sheetGesture.current = null; }}>
+          <i aria-hidden/><span><b>{mobileSheetOpen ? "Back to 3D preview" : "Edit your design"}</b><small>Step {step} of 3 · {titles.title}</small></span><CaretDown aria-hidden/>
+        </button>
+        {usesSliding(design)&&access.drawers.length>0&&<div className="pl-note" role="status"><strong>{access.valid?'Drawer access · nominal check passed':'Drawer access needs adjusting'}</strong><p>{access.doorCount} sliding doors · 50 mm allowance at each join. Drawer outside sizes include both 16 mm sides.</p>{access.drawers.map(b=><p key={b.section}>Section {b.section}: {Math.round(b.start)}–{Math.round(b.end)} mm · {b.width} mm outside{access.conflicts.some(c=>c.section===b.section)?' — overlaps a door join':''}</p>)}<small>Track layout, frame overlap and full drawer travel must be confirmed before manufacture.</small>{notice&&<p>{notice}</p>}</div>}
+        <div className="pl-scroll" id="planner-options-scroll" ref={scroller}>
+          <header className="pl-head"><span>{titles.eyebrow}</span><h2>{titles.title}</h2><p>{titles.text}</p></header>
 
           {step === 1 && <div className="pl-accs">
             <Accordion n={1} title="What are you planning?" summary={room} open={section === "type"} onToggle={() => toggleSection("type")}>
-              <div className="pl-types">{solutions.map((s) => <button type="button" key={s.name} aria-pressed={room === s.name} className={room === s.name ? "selected" : ""} onClick={() => selectSolution(s.name)}><Image src={s.image} width={96} height={96} alt="" /><span><b>{s.name}</b><small>{s.note}</small></span>{room === s.name && <Check className="pl-tick" weight="bold" />}</button>)}</div>
+              <div className="pl-types">{solutions.map((s) => <button type="button" key={s.name} aria-pressed={room === s.name} className={room === s.name ? "selected" : ""} onClick={() => selectSolution(s.name)}><Image src={s.image} width={96} height={96} alt={`${s.name} illustration`} /><span><b>{s.name}</b><small>{s.note}</small></span>{room === s.name && <Check className="pl-tick" weight="bold" />}</button>)}</div>
             </Accordion>
             <Accordion n={2} title="Shape" summary={isBuildOut ? "Against one flat wall" : isBuiltIn ? "Wall to wall" : shape} open={section === "shape"} onToggle={() => toggleSection("shape")}>
               {isBuiltIn

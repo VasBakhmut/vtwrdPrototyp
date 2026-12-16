@@ -57,7 +57,7 @@ test('wide shelving presets expand with shelves and preserve four-drawer module 
     const bays=model.fitPreset(p.bays,width,model.defaultRoomBay(room));
     if(!model.layoutFits(bays,width))continue;
     const widths=model.bayWidths(bays,width);
-    widths.forEach((w,i)=>{assert(w>=350&&w<=1000);if(model.hasDrawers(bays[i].kind))assert.equal(w,508);});
+    widths.forEach((w,i)=>{assert(w>=350&&w<=1000);if(model.hasDrawers(bays[i].kind))assert.equal(w,476);});
     if(room==='Walk-in pantry'||room==='Garage storage')assert(bays.every(b=>!['double','long','shoes'].includes(b.kind)));
   }
 });
@@ -89,7 +89,7 @@ test('saved v2 designs restore, side edits persist, corrupt data is rejected',()
 test('empty, oversized and impossible all-drawer layouts are rejected',()=>{
   assert.equal(model.layoutFits([],2400),false);
   assert.equal(model.layoutFits([{kind:'drawers',shelves:2}],900),false);
-  assert.equal(model.layoutFits([{kind:'drawers',shelves:2}],540),true);
+  assert.equal(model.layoutFits([{kind:'drawers',shelves:2}],508),true);
   assert.equal(model.layoutFits(model.presets[4].bays,900),false);
 });
 test('room interiors never acquire wardrobe fronts, including restored legacy designs',()=>{
@@ -116,7 +116,7 @@ test('photo-inspired modules keep low shoe shelves, four drawers and one hanging
     assert.equal(count.drawers,kind==='hanging-drawers'?4:0);
     assert(model.shelfLevels(bay,2100).every(y=>y<=600));
   }
-  assert.equal(model.bayWidths([{kind:'hanging-drawers',shelves:0}],540)[0],508);
+  assert.equal(model.bayWidths([{kind:'hanging-drawers',shelves:0}],508)[0],476);
   assert.equal(model.layoutFits([{kind:'hanging-drawers',shelves:0}],900),false);
   assert.equal(model.readSavedDesign({...base,bays:[{kind:'hanging-drawers',shelves:1}]}),null);
   assert.equal(model.supportDepth(445),290);
@@ -222,7 +222,7 @@ test('custom section widths: fixed width is honoured, the rest share what is lef
   assert.equal(Math.round(widths.reduce((a,b)=>a+b,0)+16*4),2400,'sections plus 16 mm boards fill the wall');
   assert.equal(model.layoutFits(bays,2400),true);
   assert.equal(model.layoutFits(bays.map(b=>({...b,width:700})),2400),false,'all-fixed widths must fill the wall exactly');
-  assert.equal(model.layoutFits([{kind:'double',shelves:0,width:300},...bays.slice(1)],2400),false,'below 350 mm is rejected');
+  assert.equal(model.layoutFits([{kind:'double',shelves:0,width:299},...bays.slice(1)],2400),false,'below 300 mm hanging minimum is rejected');
   assert.equal(model.validBay({kind:'drawers',shelves:2,width:500}),false,'drawer sections are always 508 mm');
   assert.notEqual(model.readSavedDesign({...base,bays}),null);
   assert.equal(model.readSavedDesign({...base,bays:[{kind:'double',shelves:0,width:2000},...bays.slice(1)]}),null);

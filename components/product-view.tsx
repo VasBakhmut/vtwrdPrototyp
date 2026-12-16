@@ -78,7 +78,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
       <div className="pv-lightbox-controls">{product.gallery.length>1&&<button type="button" aria-label="Previous photograph" onClick={()=>setSlide(i=>(i-1+product.gallery.length)%product.gallery.length)}>←</button>}<span aria-live="polite">{product.name} · {slide+1} / {product.gallery.length}</span>{product.gallery.length>1&&<button type="button" aria-label="Next photograph" onClick={()=>setSlide(i=>(i+1)%product.gallery.length)}>→</button>}</div></>}
     </dialog>
     <div className={"pv-bar" + (stuck ? " show" : "") + (below ? " below" : "")} aria-hidden={!stuck && !below}>
-      <div className="pv-bar-thumb"><Image src={product.image} alt="" fill sizes="48px" /></div>
+      <div className="pv-bar-thumb"><Image src={product.image} alt={product.name} fill sizes="48px" /></div>
       <div className="pv-bar-name"><b>{product.name}</b><span>{unit !== null ? formatPrice(unit) : measure && fromPrice !== null ? "From " + formatPrice(fromPrice) : "Price to be confirmed"}</span></div>
       {fromPrice === null ? <Link className="button" href={quoteHref} tabIndex={stuck || below ? 0 : -1}>Request a quote →</Link> : below ? <button type="button" className="button" onClick={() => optionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Choose options ↓</button> : <button type="button" className="button" tabIndex={stuck ? 0 : -1} disabled={unit === null} onClick={() => submit(false)}>Add to cart</button>}
     </div>
@@ -86,7 +86,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
     <section className="pv">
       <div className="pv-gallery">
         <ul className="pv-thumbs" aria-label="Product images">
-          {product.gallery.map((g, i) => <li key={g.src + i}><button type="button" aria-label={`View image ${i + 1}: ${g.alt}`} aria-current={slide === i} onClick={() => setSlide(i)}><Image src={g.src} alt="" fill sizes="80px" /></button></li>)}
+          {product.gallery.map((g, i) => <li key={g.src + i}><button type="button" aria-label={`View image ${i + 1}: ${g.alt}`} aria-current={slide === i} onClick={() => setSlide(i)}><Image src={g.src} alt={g.alt} fill sizes="80px" /></button></li>)}
           <li><button type="button" className="pv-thumb-3d" aria-label="View product schematic" aria-current={showDiagram} onClick={() => {setSlide(product.gallery.length);setZoom(null);}}><Package size={22} aria-hidden/><span>Plan</span></button></li>
           {design && planHref && <li><Link className="pv-planner-link" href={planHref} aria-label="Open this design in the main 3D planner"><Cube size={22} weight="light" aria-hidden/><span>3D ↗</span></Link></li>}
         </ul>
@@ -105,6 +105,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
       <div><Truck size={24} weight="light" aria-hidden /><div><h2>Delivery &amp; installation</h2><p>Made to order in {LEAD_TIME}. Metro delivery is $99 without installation, or included when installation is selected.</p></div></div>
     </div>
     <p className="pv-note"><Wrench size={14} aria-hidden /> Render is design inspiration; use the schematic for the exact configuration. Final dimensions are confirmed at your free measure.</p>
+    <p className="pv-note"><Wrench size={14} aria-hidden /> Made to measure: no change-of-mind returns once your design is approved, paid and made. 5-year warranty on faults that are ours. <Link className="text-link" href="/returns-and-refunds">Returns, refunds and warranty</Link> · <Link className="text-link" href="/shipping-and-delivery">Delivery</Link></p>
       </div>
 
       <div className="pv-info" ref={!measure && !product.options.length ? optionsRef : undefined}>

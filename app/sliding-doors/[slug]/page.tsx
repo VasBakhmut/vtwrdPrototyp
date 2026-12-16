@@ -5,18 +5,18 @@ import { doorContent } from '@/lib/door-content';
 import { findProduct, products } from '@/lib/commerce';
 import { itemFor } from '@/lib/catalog-items';
 import { productJsonLd } from '@/lib/product-seo';
-import { breadcrumb, pageMetadata } from '@/lib/seo';
+import { breadcrumb, faqJsonLd, pageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/json-ld';
 import { ProductView } from '@/components/product-view';
 import { DoorDiagram, ProductSections } from '@/components/product-sections';
 import '../../ready-layouts/templates.css';
-import '../../shop.css';
 import '../../catalog.css';
 
+export const dynamicParams = false;
 export function generateStaticParams() { return doorOptions.map((d) => ({ slug: d.id })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params; const d = findDoorOption(slug);
-  return d ? pageMetadata(d.name + ' | Sliding Wardrobe Doors Melbourne', d.description + ' Made to measure, installed across metropolitan Melbourne.', '/sliding-doors/' + d.id, d.image) : {};
+  return d ? pageMetadata(d.name + ' Melbourne', d.description + ' Made to measure and installed across Melbourne.', '/sliding-doors/' + d.id, d.image) : {};
 }
 
 export default async function DoorPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -26,7 +26,7 @@ export default async function DoorPage({ params }: { params: Promise<{ slug: str
   return <main id="main" className="product-page pv-page">
     <JsonLd data={breadcrumb([{ name: 'Home', path: '/' }, { name: 'Sliding doors', path: '/sliding-doors' }, { name: d.name, path: '/sliding-doors/' + d.id }])} />
     <JsonLd data={productJsonLd(product, d.description + ' ' + c.overview[0], { additionalProperty: [{ '@type': 'PropertyValue', name: 'Finish', value: d.finish }] })} />
-    <JsonLd data={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }} />
+    <JsonLd data={faqJsonLd(c.faqs)} />
     <nav className="catalog-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden>/</span><Link href="/sliding-doors">Sliding doors</Link><span aria-hidden>/</span><span>{d.name}</span></nav>
     <ProductView productId={product.id} quoteHref={'/free-quote?door=' + d.id} included={['Doors', 'Top and bottom tracks', 'Fixings', 'Instructions']} highlights={['Smooth sliding operation', 'Five standard widths, 1200 to 3500 mm', '2400 mm high', 'Supply only, with optional installation']} crossSell={{ title: 'Need the inside as well?', text: 'Add a ready layout for the inside of the wardrobe. Order both together and you pay one delivery, and standard installation can be added to each item.', href: '/ready-layouts', label: 'Browse ready layouts →' }} />
     <ProductSections headline={c.headline} description={c.overview} idealFor={c.idealFor}

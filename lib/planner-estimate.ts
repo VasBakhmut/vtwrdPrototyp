@@ -1,4 +1,4 @@
-import { Design, activeWalls, getRun, hasDrawers, storageStyle, type BayKind } from "./planner-layouts";
+import { Design, activeWalls, getRun, hasDrawers, drawerOuterWidth, storageStyle, type BayKind } from "./planner-layouts";
 import { doorSetPrice } from "./commerce";
 
 // ---------------------------------------------------------------------------------------------
@@ -31,7 +31,7 @@ export function estimatePrice(design: Design): PriceEstimate {
   let total = 0;
   for (const wall of activeWalls(design.shape)) {
     for (const bay of getRun(design, wall)) {
-      total += (SECTION[bay.kind] + (hasDrawers(bay.kind) ? 0 : bay.shelves * PER_SHELF)) * heightFactor * STYLE_FACTOR[style];
+      total += (SECTION[bay.kind] + (hasDrawers(bay.kind)?({458:-13.2,508:0,608:23.1}[drawerOuterWidth(bay)]):0) + (hasDrawers(bay.kind) ? 0 : bay.shelves * PER_SHELF)) * heightFactor * STYLE_FACTOR[style];
     }
   }
   total += CORNER[design.shape] ?? 0;

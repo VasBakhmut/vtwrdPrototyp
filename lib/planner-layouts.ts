@@ -1,7 +1,12 @@
 export type BayKind = "double" | "long" | "drawers" | "shelves" | "shoes" | "hanging-shoes" | "hanging-drawers" | "low-shoes";
 export type ShelfSpacing = "even" | "tall-bottom" | "tall-middle";
 /** `width` is an optional custom clear width (mm) for a non-drawer section; without it the section shares the leftover space. */
-export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing; width?: number };
+export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing; width?: number; drawerWidth?:458|508|608 };
+export const DRAWER_WIDTHS=[458,508,608] as const;
+export function drawerOuterWidth(b:Bay){return b.drawerWidth??508;}
+export function drawerClearWidth(b:Bay){return drawerOuterWidth(b)-32;}
+/** Narrow hanging remainder is allowed; shelving still needs the usual 350 mm. */
+export function bayMinWidth(b:Bay){return ['long','double','hanging-shoes'].includes(b.kind)?300:350;}
 export const BAY_MIN_WIDTH = 350, BAY_MAX_WIDTH = 1000;
 /** Standard clear depths offered in the planner (mm). Anything else is entered as a custom value. */
 export const STANDARD_DEPTHS = [
@@ -53,7 +58,7 @@ export function uprightDepth(bays:Bay[],room:string,y:number,depth:number):numbe
 export function validBay(value:unknown,room?:string):value is Bay{
   if(!value||typeof value!=="object")return false;
   const b=value as Bay;
-  return Object.hasOwn(bayNames,b.kind)&&(!room||kindsForRoom(room).includes(b.kind))&&Number.isInteger(b.shelves)&&b.shelves>=0&&b.shelves<=maxShelves(b.kind)&&(b.spacing===undefined||["even","tall-bottom","tall-middle"].includes(b.spacing))&&(b.width===undefined||(!hasDrawers(b.kind)&&Number.isFinite(b.width)&&b.width>=BAY_MIN_WIDTH&&b.width<=BAY_MAX_WIDTH));
+  return Object.hasOwn(bayNames,b.kind)&&(!room||kindsForRoom(room).includes(b.kind))&&Number.isInteger(b.shelves)&&b.shelves>=0&&b.shelves<=maxShelves(b.kind)&&(b.drawerWidth===undefined||(hasDrawers(b.kind)&&DRAWER_WIDTHS.includes(b.drawerWidth)))&&(b.spacing===undefined||["even","tall-bottom","tall-middle"].includes(b.spacing))&&(b.width===undefined||(!hasDrawers(b.kind)&&Number.isFinite(b.width)&&b.width>=bayMinWidth(b)&&b.width<=BAY_MAX_WIDTH));
 }
 export function supportDepth(depth:number){return Math.min(290,depth);}
 export const pantryPresets: LayoutPreset[] = [
@@ -92,8 +97,7 @@ export function shelfLevels(bay:Bay,height:number): number[] {
 export function defaultBay(kind: BayKind): Bay { return {kind,shelves:kind==="hanging-shoes"?2:kind==="low-shoes"?3:kind === "drawers" ? 2 : kind === "shelves" ? 5 : kind === "shoes" ? 6 : 0}; }
 // Preview dimensions only. Supplier costs are deliberately not exposed to the browser.
 export function bayWidths(bays: Bay[], width: number): number[] {
-  const drawerWidth = 508;
-  const fixed = (b: Bay) => hasDrawers(b.kind) ? drawerWidth : b.width;
+  const fixed = (b: Bay) => hasDrawers(b.kind) ? drawerClearWidth(b) : b.width;
   const used = bays.reduce((n, b) => n + (fixed(b) ?? 0), 0);
   const flexible = bays.filter(b => fixed(b) === undefined).length;
   const remaining = width - 16 * (bays.length + 1) - used;
@@ -104,8 +108,8 @@ export function layoutFits(bays: Bay[], width: number) {
   const widths = bayWidths(bays,width);
   // Some section must stay flexible to take up the leftover space, unless the fixed widths already fill the wall exactly.
   const hasFlexible = bays.some(b => !hasDrawers(b.kind) && b.width === undefined);
-  const fixedTotal = bays.reduce((n, b) => n + (hasDrawers(b.kind) ? 508 : (b.width ?? 0)), 0) + 16 * (bays.length + 1);
-  return widths.every(w => w >= BAY_MIN_WIDTH && w <= BAY_MAX_WIDTH) && (hasFlexible || Math.abs(width - fixedTotal) < .5);
+  const fixedTotal = bays.reduce((n, b) => n + (hasDrawers(b.kind) ? drawerClearWidth(b) : (b.width ?? 0)), 0) + 16 * (bays.length + 1);
+  return widths.every((w,i) => w >= bayMinWidth(bays[i]) && w <= BAY_MAX_WIDTH) && (hasFlexible || Math.abs(width - fixedTotal) < .5);
 }
 export function fitPreset(bays: Bay[], width: number, extra?: Bay): Bay[] {
   let result = bays.map(b => ({...b}));
@@ -119,9 +123,9 @@ export function presetForWidth(p:LayoutPreset,width:number,room:string):Bay[]{
 }
 export function layoutFitExplanation(bays:Bay[],width:number):string {
   if(layoutFits(bays,width))return '';
-  const sizes=bayWidths(bays,width),wide=sizes.findIndex(w=>w>BAY_MAX_WIDTH),narrow=sizes.findIndex(w=>w<BAY_MIN_WIDTH);
+  const sizes=bayWidths(bays,width),wide=sizes.findIndex(w=>w>BAY_MAX_WIDTH),narrow=sizes.findIndex((w,i)=>w<bayMinWidth(bays[i]));
   if(wide>=0)return `On your ${Math.round(width)} mm wall, section ${wide+1} would be ${Math.round(sizes[wide])} mm wide. This planner currently allows up to ${BAY_MAX_WIDTH} mm per section. Add a divider/section in the custom editor, or reduce the wall width.`;
-  if(narrow>=0)return `On your ${Math.round(width)} mm wall, section ${narrow+1} has ${Math.max(0,Math.round(sizes[narrow]))} mm available; it needs at least ${BAY_MIN_WIDTH} mm. Use fewer sections or a wider opening. Drawer sections stay 508 mm wide.`;
+  if(narrow>=0)return `On your ${Math.round(width)} mm wall, section ${narrow+1} has ${Math.max(0,Math.round(sizes[narrow]))} mm available; it needs at least ${bayMinWidth(bays[narrow])} mm. Use fewer sections or a wider opening. Drawer units include two 16 mm sides (508 mm outside / 476 mm clear as standard).`;
   return 'The fixed section widths do not fill this wall. Open the custom editor and leave one section on Automatic, or revise the widths.';
 }
 /** Split only the selected bay, preserving its allocated span and all other bays. */

@@ -69,7 +69,7 @@
 .pl-scroll{flex:1;min-height:0;overflow-y:auto;padding:26px 28px 22px;overflow-wrap:anywhere}
 .pl-head{margin-bottom:20px}
 .pl-head>span{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--pl-olive)}
-.pl-head h1{font-family:var(--display);font-size:32px;line-height:1.1;font-weight:500;margin:6px 0 6px}
+.pl-head h2{font-family:var(--display);font-size:32px;line-height:1.1;font-weight:500;margin:6px 0 6px}
 .pl-head p{margin:0;font-size:14px;line-height:1.5;color:var(--pl-mute)}
 .pl-block{margin-top:24px}
 .pl-block>h3{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#44473d}
@@ -267,7 +267,7 @@
   .view-controls button{padding:0 10px;height:40px}
   .pl-panel{border-left:0;border-top:1px solid var(--pl-line)}
   .pl-scroll{overflow:visible;padding:20px 16px 24px}
-  .pl-head h1{font-size:28px}
+  .pl-head h2{font-size:28px}
   .pl-dock{position:sticky;bottom:0;z-index:20;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}
   .pl-price strong{font-size:22px}
   .pl-price>span{display:none}
@@ -327,7 +327,7 @@
 /* tighter panel header so the open group is fully visible without scrolling */
 .pl-scroll{padding-top:20px}
 .pl-head{margin-bottom:14px}
-.pl-head h1{font-size:28px;margin:4px 0 0}
+.pl-head h2{font-size:28px;margin:4px 0 0}
 .pl-step-1 .pl-head p{display:none}
 @media(max-height:820px){.pl-types button{padding-top:6px;padding-bottom:6px}.pl-types img{width:46px;height:46px}.pl-types{grid-template-columns:1fr 1fr;gap:8px}.pl-types{grid-template-columns:repeat(2,1fr)}.pl-types button{grid-template-columns:46px minmax(0,1fr)}}
 

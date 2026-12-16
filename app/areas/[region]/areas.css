@@ -1,0 +1,15 @@
+.area-suburbs-note{max-width:46rem;margin:.8rem 0 0;font-size:.9rem;color:#4d4d47}
+.area-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0 2.5rem;padding:0;list-style:none}
+.area-chips a{display:inline-block;border:1px solid var(--line);background:#fff;padding:.5rem .85rem;font-size:.82rem}
+.area-chips a:hover,.area-chips a:focus-visible{border-color:var(--olive);background:#f0f1ed}
+.area-suburb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+.area-suburb{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:1.2rem;border:1px solid var(--line);background:#faf9f6;scroll-margin-top:96px}
+.area-suburb:target{border-color:var(--olive)}
+.area-suburb figure{position:relative;margin:0;min-height:250px}
+.area-suburb>div{padding:1.4rem 1.4rem 1.4rem 0}
+.area-suburb h3{font-family:var(--display);font-size:1.6rem;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:0 0 .6rem}
+.area-suburb p{margin:0 0 .8rem;font-size:.9rem;line-height:1.55}
+.area-suburb small{display:block;margin-top:.7rem;font-size:.7rem;color:#66665f}
+@media(max-width:1000px){.area-suburb-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.area-suburb{grid-template-columns:minmax(0,1fr);gap:0}.area-suburb figure{min-height:230px}.area-suburb>div{padding:1.1rem 1.1rem 1.3rem}}
+.area-suburb .text-link{display:inline-block;max-width:100%;width:auto;line-height:1.45}

@@ -1,5 +1,6 @@
-import { Design, Wall, activeWalls, bayWidths, boundaryUsesCleat, wallCleats, countsForDesign, drawerGeometry, getRun, hasDrawers, isOpenRoom, layoutFits, railLevels, readSavedDesign, runWidth, shelfLevels, uprightDepth, wallDepth, storageTop, isCarcass, hingedFits } from './planner-layouts';
+import { Design, Wall, activeWalls, bayWidths, boundaryUsesCleat, wallCleats, countsForDesign, drawerGeometry, getRun, hasDrawers, isOpenRoom, layoutFits, railLevels, readSavedDesign, runWidth, shelfLevels, uprightDepth, wallDepth, storageTop, isCarcass, hingedFits, drawerOuterWidth } from './planner-layouts';
 
+import {slidingAccess,usesSliding,slidingDoorCount} from './sliding-access';
 export type Part = {
   id:string; wall:Wall; section?:number;
   kind:'top-panel'|'shelf'|'upright'|'wall-cleat'|'drawer-unit'|'drawer-cap'|'rail'|'door-panel'|'track-set'|'carcass-base'|'carcass-back'|'kicker'|'bulkhead';
@@ -42,7 +43,7 @@ export function buildPlannerResult(input:Design){
       const upperCount=design.height-topHeight>=400?design.upperShelves??0:0;
       for(let row=0;row<upperCount;row++)add({kind:'shelf',section:i+1,quantity:1,lengthMm:Math.min(length,design.upperShelfWidth??1000),depthMm:depth,thicknessMm:16,elevationMm:topHeight+(design.height-topHeight)*(row+1)/(upperCount+1),note:'Upper shelf with wall fixing; substrate and loads require review.'});
       if(hasDrawers(bay.kind)){
-        add({kind:'drawer-unit',section:i+1,quantity:1,lengthMm:length,depthMm:depth,note:'Four-drawer unit; sides and cap counted separately. Width convention and drawer depth require supplier confirmation.'});
+        add({kind:'drawer-unit',section:i+1,quantity:1,lengthMm:drawerOuterWidth(bay),depthMm:depth,note:`Four-drawer set: ${drawerOuterWidth(bay)} mm outside / ${length} mm clear. Outside size includes two 16 mm sides; sides and cap are listed separately for material costing, not added to this outside size.`});
         add({kind:'drawer-cap',section:i+1,quantity:1,lengthMm:length,depthMm:depth,thicknessMm:16,elevationMm:drawerGeometry.cap});
       }
       for(const elevation of railLevels(bay.kind,design.height))add({kind:'rail',section:i+1,quantity:1,lengthMm:length,elevationMm:elevation,note:'Centreline 265 mm from wall. End fittings/cutting deductions not yet specified.'});
@@ -62,7 +63,7 @@ export function buildPlannerResult(input:Design){
       issues.push('Hinged hardware, drawer pull-out clearance, backing and kicker require a manufacturing review; no drawer spans a divider.');
     }
     else{
-      const n=design.width<=2400?2:Math.max(3,Math.ceil(design.width/1180));
+      const n=slidingDoorCount(design.width);
       const panelWidth=(design.width+20*(n-1))/n;
       parts.push({id:'front-panels',wall:'back',kind:'door-panel',quantity:n,lengthMm:panelWidth,depthMm:design.height,note:'Nominal overlapping coverage × opening height, not a glass/frame cutting size.'});
       parts.push({id:'front-tracks',wall:'back',kind:'track-set',quantity:1,lengthMm:design.width,depthMm:n===2?82:180,note:'Top/bottom track assembly; supplier PLM inclusions require confirmation.'});
@@ -70,15 +71,20 @@ export function buildPlannerResult(input:Design){
       issues.push('Door product family, height deductions, hardware and opening access require review.');
     }
   }
+  const access=slidingAccess(design);
+  if(usesSliding(design)){
+    for(const b of access.conflicts)issues.push(`Section ${b.section}: drawer unit ${Math.round(b.start)}–${Math.round(b.end)} mm overlaps a sliding-door join. Reposition before ordering.`);
+    issues.push('Sliding access uses a nominal 50 mm allowance at door joins; confirm actual tracks, overlap and drawer travel.');
+  }
   issues.push(`Interior top shelf is ${topHeight} mm; remaining room height stays open unless upper shelves are selected.`);
   issues.push('Fixings, cleats, brackets, fillers, edging, stock/waste, delivery and installation are not fully specified.');
-  if(parts.some(p=>p.kind==='drawer-unit'))issues.push('Preview uses a 508 mm drawer unit inside a clear bay plus separate 16 mm sides. Confirm width convention before cutting or ordering.');
+  if(parts.some(p=>p.kind==='drawer-unit'))issues.push('Drawer outside sizes include both 16 mm sides: 458/508/608 mm outside = 426/476/576 mm clear. Shared physical dividers are counted once.');
   if(design.shape!=='Straight')issues.push('Corner supports and continuous shelf joints require manufacturing review; this schedule follows the current preview.');
   if(design.finish!=='Classic White')issues.push('Special-order material requires supplier quote.');
   const boardKinds=['top-panel','shelf','upright','wall-cleat','drawer-cap','carcass-base','carcass-back','kicker'];
   const boardMetresByDepth:Record<string,number>={};
   parts.filter(p=>boardKinds.includes(p.kind)).forEach(p=>{const key=String(p.depthMm);boardMetresByDepth[key]=(boardMetresByDepth[key]??0)+p.lengthMm*p.quantity/1000;});
-  return {schemaVersion:1 as const,status:'review-required' as const,design,parts,
+  return {slidingAccess:usesSliding(design)?access:null,schemaVersion:1 as const,status:'review-required' as const,design,parts,
     totals:{...countsForDesign(design),drawerUnits:parts.filter(p=>p.kind==='drawer-unit').length,boardMetresByDepth,railMetres:parts.filter(p=>p.kind==='rail').reduce((sum,p)=>sum+p.lengthMm*p.quantity/1000,0)},
     estimate:{status:'unavailable' as const,amount:null,currency:'AUD',reason:'Component pricing, installation and margin must be approved before an estimate is shown.'},
     issues:[...new Set(issues)],disclaimer:'Design summary only. Final dimensions, specification and price are confirmed after the free measure.'};
@@ -86,7 +92,7 @@ export function buildPlannerResult(input:Design){
 
 export function customerSummary(result:PlannerResult){
   const {design,totals,estimate,disclaimer}=result;
-  return {schemaVersion:1,configuration:design,room:design.room,shape:design.shape,finish:design.finish,front:design.doors,
+  return {schemaVersion:1,slidingAccess:result.slidingAccess,configuration:design,room:design.room,shape:design.shape,finish:design.finish,front:design.doors,
     dimensions:{widthMm:design.width,rightWallMm:design.shape==="U-shaped"?(design.wallC??design.wallB):null,sideWallMm:design.shape==='Straight'?null:design.wallB,openingHeightMm:design.height,clearDepthMm:design.depth},
     walls:activeWalls(design.shape).map(wall=>({wall,widthMm:runWidth(design,wall),clearDepthMm:wallDepth(design,wall),sections:getRun(design,wall)})),
     includes:{internalShelves:totals.shelves,drawers:totals.drawers,hangingRails:totals.rails},estimate,disclaimer};

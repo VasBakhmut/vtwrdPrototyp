@@ -1,0 +1,28 @@
+/* Footer contact block and plain document pages (About, Contact, legal, 404). */
+.footer-contact{display:flex;flex-direction:column;gap:6px;margin:1rem 0 1.2rem;font-style:normal;font-size:.9rem}
+.footer-contact a{text-decoration:underline;text-underline-offset:3px}
+.footer-directory .footer-bottom{flex-wrap:wrap;align-items:center}
+.footer-directory .footer-bottom nav{flex-direction:row;flex-wrap:wrap;gap:6px 18px}
+.footer-directory .footer-bottom nav a{font-size:.8rem}
+
+.doc-page{padding:8.5rem 7.2vw 6rem;min-height:70vh}
+.doc-page>header{max-width:52rem;margin-bottom:2.5rem}
+.doc-page h1{font:400 clamp(40px,5vw,64px)/1.04 var(--display);letter-spacing:-.04em;margin:14px 0 18px}
+.doc-lead{font-size:1.1rem;line-height:1.6;max-width:44rem;margin:0}
+.doc-meta{font-size:.8rem;color:#66665f;margin:14px 0 0}
+.doc-body{max-width:46rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2rem}
+.doc-body>*{min-width:0}
+.doc-body h2{font:500 1.6rem/1.2 var(--display);letter-spacing:-.02em;margin:0 0 .6rem}
+.doc-body p,.doc-body li{line-height:1.7}
+.doc-body p{margin:0 0 .8rem}
+.doc-body ul{padding-left:1.2rem;margin:0 0 .8rem}
+.doc-body a{text-decoration:underline;text-underline-offset:3px}
+.doc-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:1rem}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:1rem;width:100%;max-width:56rem;margin:0 0 2.5rem}
+.contact-grid>div{border:1px solid var(--line);background:#faf9f6;padding:1.2rem}
+.contact-grid dt{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:#66665f;margin:0 0 .4rem}
+.contact-grid dd{margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.contact-grid a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){.doc-page{padding:6.5rem 24px 4rem}}
+.form-error{margin:1rem 0 0;color:#9b2c2c;font-size:.85rem;line-height:1.5}
+.quote-form .consent a{text-decoration:underline;text-underline-offset:3px}

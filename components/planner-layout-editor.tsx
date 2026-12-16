@@ -3,7 +3,7 @@ import { Fragment, useMemo, useState, useEffect } from "react";
 import { LayoutDiagram } from "./layout-diagram";
 import { BayDiagram } from "./bay-diagram";
 import { ArrowRight, Check, Plus } from "@phosphor-icons/react";
-import { BAY_MAX_WIDTH, BAY_MIN_WIDTH, Bay, BayKind, Design, Wall, activeWalls, bayNames, bayWidths, hasDrawers, replaceBay, defaultRoomBay, fitPreset, getRun, kindsForRoom, layoutFits, maxShelves, presetsForRoom, runWidth, shelfLevels, storageStyle, selectedBayIndex, presetForWidth, layoutFitExplanation, splitBay } from "@/lib/planner-layouts";
+import { BAY_MAX_WIDTH, BAY_MIN_WIDTH, DRAWER_WIDTHS, drawerOuterWidth, bayMinWidth, Bay, BayKind, Design, Wall, activeWalls, bayNames, bayWidths, hasDrawers, replaceBay, defaultRoomBay, fitPreset, getRun, kindsForRoom, layoutFits, maxShelves, presetsForRoom, runWidth, shelfLevels, storageStyle, selectedBayIndex, presetForWidth, layoutFitExplanation, splitBay } from "@/lib/planner-layouts";
 
 export const wallNames:Record<Wall,string>={back:"Back wall · A",left:"Left wall · B",right:"Right wall · C"};
 
@@ -27,7 +27,7 @@ export function LayoutEditor({design,wall,onWall,selected,onSelect,onChange,onBu
   const range=useMemo(()=>{
     if(!bay||hasDrawers(bay.kind))return null;
     let lo=0,hi=0;
-    for(let v=BAY_MIN_WIDTH;v<=BAY_MAX_WIDTH;v+=5){if(layoutFits(bays.map((b,i)=>i===current?withWidth(b,v):b),width)){if(!lo)lo=v;hi=v;}}
+    for(let v=bayMinWidth(bay);v<=BAY_MAX_WIDTH;v+=5){if(layoutFits(bays.map((b,i)=>i===current?withWidth(b,v):b),width)){if(!lo)lo=v;hi=v;}}
     return lo?{lo,hi}:null;
   },[bays,current,width,bay]);
   if(part==="inspector"&&!bay)return <div className="layout-review" role="status">No section is available on this wall. Choose a ready layout to continue.</div>;
@@ -79,6 +79,7 @@ export function LayoutEditor({design,wall,onWall,selected,onSelect,onChange,onBu
       <fieldset className="visual-field"><legend>Section type</legend><div className="bay-choice-grid">{available.map(kind=><button type="button" key={kind} className="bay-choice" aria-pressed={bay.kind===kind} disabled={!kindFits(kind)} onClick={()=>changeKind(kind)}><BayDiagram bay={makeBay(kind)} height={design.height}/><span>{bayNames[kind]}</span>{bay.kind===kind&&<Check className="choice-check" aria-hidden/>}{!kindFits(kind)&&<small>Needs more space</small>}</button>)}</div></fieldset>
 
       <fieldset className="visual-field"><legend>Quick combinations for this section</legend><div className="bay-choice-grid">{combinations.map(c=>{const next=withCombination(c.bay),fits=layoutFits(next,width);return <button type="button" key={c.name} className="bay-choice" disabled={!fits} title={fits?c.name:layoutFitExplanation(next,width)} onClick={()=>apply(next)}><BayDiagram bay={c.bay} height={design.height}/><span>{c.name}</span>{!fits&&<small>Needs different section widths</small>}</button>;})}</div></fieldset>
+      {hasDrawers(bay.kind)&&<fieldset className="visual-field"><legend>Drawer unit · outside width</legend><div className="seg">{DRAWER_WIDTHS.map(w=>{const next=bays.map((b,i)=>i===current?{...b,drawerWidth:w}:hasDrawers(b.kind)?b:withWidth(b,undefined));return <button type="button" key={w} disabled={!layoutFits(next,width)} aria-pressed={drawerOuterWidth(bay)===w} onClick={()=>apply(next)}>{w} mm</button>;})}</div><p className="control-help">{drawerOuterWidth(bay)-32} mm clear + 16 mm side + 16 mm side = {drawerOuterWidth(bay)} mm overall. Changing drawer width rebalances the other sections.</p></fieldset>}
       <WidthControl bay={bay} size={sizes[current]} range={range} onSet={(v)=>apply(bays.map((b,i)=>i===current?withWidth(b,v):b))} canFix={bay.width!==undefined||layoutFits(bays.map((b,i)=>i===current?withWidth(b,Math.round(sizes[current])):b),width)}/>
 
       {maxShelves(bay.kind)>0&&!["double","long"].includes(bay.kind)&&<><label>Shelves<span className="shelf-counter"><button type="button" aria-label="Remove shelf" disabled={bay.shelves<=1} onClick={()=>edit({shelves:bay.shelves-1})}>−</button><output>{bay.shelves}</output><button type="button" aria-label="Add shelf" disabled={bay.shelves>=maxShelves(bay.kind)} onClick={()=>edit({shelves:bay.shelves+1})}>+</button></span></label>{!["hanging-shoes","low-shoes"].includes(bay.kind)&&<fieldset className="visual-field"><legend>Shelf spacing</legend><div className="spacing-choice-grid">{([{value:"even",label:"Even"},{value:"tall-bottom",label:"Taller bottom"},{value:"tall-middle",label:"Taller middle"}] as const).map(option=><button type="button" key={option.value} className="bay-choice" aria-pressed={(bay.spacing??"even")===option.value} onClick={()=>edit({spacing:option.value})}><BayDiagram bay={{...bay,spacing:option.value}} height={design.height}/><span>{option.label}</span>{(bay.spacing??"even")===option.value&&<Check className="choice-check" aria-hidden/>}</button>)}</div></fieldset>}<p className="shelf-height-note">Shelf heights: {shelfLevels(bay,design.height).join(" / ")} mm from floor.</p></>}
@@ -103,7 +104,7 @@ function WidthControl({bay,size,range,canFix,onSet}:{bay:Bay;size:number;range:{
     const id=window.setTimeout(()=>onSet(Math.round(v)),650);
     return ()=>window.clearTimeout(id);
   },[text]); // eslint-disable-line react-hooks/exhaustive-deps
-  if(hasDrawers(bay.kind))return <p className="control-help width-note">Drawer sections are a fixed 508 mm wide.</p>;
+  if(hasDrawers(bay.kind))return <p className="control-help width-note">Drawer unit: {drawerOuterWidth(bay)} mm overall, including both sides.</p>;
   const commit=()=>{
     const v=Math.round(Number(text));
     if(!Number.isFinite(v)||text.trim()===""){setText(String(bay.width??Math.round(size)));return;}

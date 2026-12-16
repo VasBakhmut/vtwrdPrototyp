@@ -56,16 +56,16 @@ test('photo presets retain their section count and explain blocked widths',()=>{
  for(const p of m.photoPresets)assert.deepEqual(m.presetForWidth(p,2400,'Walk-in robe'),p.bays);
  const bays=m.photoPresets[0].bays;
  assert(!m.layoutFits(m.presetForWidth(m.photoPresets[0],2400,'Walk-in robe'),2400));
- assert.match(m.layoutFitExplanation(bays,2400),/1844 mm/);
+ assert.match(m.layoutFitExplanation(bays,2400),/1876 mm/);
  assert.match(m.layoutFitExplanation(bays,2400),/custom editor/);
  assert.equal(m.layoutFitExplanation(bays,1500),'');
- assert.match(m.layoutFitExplanation(bays,600),/at least 350 mm/);
+ assert.match(m.layoutFitExplanation(bays,600),/at least 300 mm/);
 });
 test('manual split preserves the selected span and other sections',()=>{
  const bays=[{kind:'long',shelves:0},{kind:'drawers',shelves:2},{kind:'double',shelves:0}];
  const split=m.splitBay(bays,0,2400);
  assert(split);assert.equal(split.length,4);assert(m.layoutFits(split,2400));
- assert.equal(split[0].width,449);assert.equal(split[1].width,449);
+ assert.equal(split[0].width,457);assert.equal(split[1].width,457);
  assert.deepEqual(split.slice(2),bays.slice(1));
  assert.equal(m.bayWidths(split,2400)[3],m.bayWidths(bays,2400)[2]);
  assert.equal(m.splitBay(bays,1,2400),null);

@@ -7,10 +7,10 @@
 .transformation-intro .text-link{color:var(--olive);font-size:13px}
 .transformation-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .photo-comparison{min-width:0;margin:0}
-.comparison-frame{position:relative;aspect-ratio:2.1;overflow:hidden;border-radius:10px;background:#e6e3dd;isolation:isolate}
+.comparison-frame{position:relative;aspect-ratio:2.1;overflow:hidden;border-radius:0;background:#e6e3dd;isolation:isolate}
 .comparison-frame img{object-fit:cover;object-position:50% 60%;user-select:none;pointer-events:none}
 .comparison-before{position:absolute;inset:0;pointer-events:none}
-.comparison-label{position:absolute;bottom:16px;padding:7px 12px;border-radius:4px;color:white;font-size:12px;line-height:1.3;pointer-events:none}
+.comparison-label{position:absolute;bottom:16px;padding:7px 12px;border-radius:0;color:white;font-size:12px;line-height:1.3;pointer-events:none}
 .comparison-label-before{left:16px;background:var(--timber)}
 .comparison-label-after{right:16px;background:var(--olive)}
 .comparison-divider{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-50%);background:white;pointer-events:none;box-shadow:0 0 5px #0002}
