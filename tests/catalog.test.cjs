@@ -22,7 +22,7 @@ test('door retail tiers are consistent',()=>{
 });
 test('all packages have consistent public retail and cart prices',()=>{
  const shop=require('../lib/commerce.ts');
- const expected=[43737,47005,57310,89531,140474,93716,145594,40872,39889,82577,19774,41605];
+ const expected=[41094,44101,56728,86321,132176,86129,125034,39795,37656,77001,18929,38465];
  readyProducts.forEach((r,i)=>{const p=shop.findProduct('pkg:'+r.id);if(r.category==='Freestanding'){assert.equal(shop.startingPrice(p),null);assert.equal(shop.resolveLine({productId:p.id,options:{},addons:[],qty:2}),null);return;}assert.equal(shop.startingPrice(p),expected[i]);assert.equal(shop.resolveLine({productId:p.id,options:{},addons:[],qty:2}).total,expected[i]*2);});
 });
 test('service destinations have assets and valid portfolio and layout links',()=>{
@@ -36,7 +36,7 @@ test('service destinations have assets and valid portfolio and layout links',()=
  }
  const home=fs.readFileSync(path.join(__dirname,'../components/home-page.tsx'),'utf8');
  assert(!home.includes('className="starter-offer"'));
- assert(home.includes('href={"/services/"+slug}'));
+ assert(fs.readFileSync(path.join(__dirname,'../components/spaces-grid.tsx'),'utf8').includes('href={"/services/" + slug}'));
  const offer=fs.readFileSync(path.join(__dirname,'../app/wardrobes-from-999/page.tsx'),'utf8');
  assert(offer.replace(/<[^>]+>/g,'').includes('from $999.'));
  assert(offer.includes('Including GST'));
@@ -44,13 +44,14 @@ test('service destinations have assets and valid portfolio and layout links',()=
 test('home and Services share the same eight spaces and project links remain unique',()=>{
  const {spaces}=require('../lib/spaces.ts');
  assert.equal(spaces.length,8);
- for(const [title,image,label,slug] of spaces){
-  assert(title&&label);
+ for(const [title,image,slug,alt] of spaces){
+  assert(title&&alt&&alt.length>8,title+' needs alt text');
   assert(serviceContent.some(s=>s.slug===slug));
   assert(fs.existsSync(path.join(__dirname,'../public',image)));
  }
+ assert(fs.readFileSync(path.join(__dirname,'../components/spaces-grid.tsx'),'utf8').includes('@/lib/spaces'));
  for(const file of ['components/home-page.tsx','app/services/page.tsx']){
-  assert(fs.readFileSync(path.join(__dirname,'..',file),'utf8').includes('@/lib/spaces'));
+  assert(fs.readFileSync(path.join(__dirname,'..',file),'utf8').includes('@/components/spaces-grid'));
  }
  assert.equal(projectCases.length,16);
  assert.equal(new Set(projectCases.map(p=>p.slug)).size,16);

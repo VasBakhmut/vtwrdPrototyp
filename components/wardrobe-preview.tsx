@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 import { Bay, Wall, bayWidths, boundaryUsesCleat, wallCleats, defaultRun, hasDrawers, railCount, railLevels, drawerFronts, drawerGeometry, uprightDepth, isOpenRoom, shelfLevels, storageStyle, storageTop } from "@/lib/planner-layouts";
 
-export type PreviewProps = { captureRef?: {current: (()=>string|null)|null}; buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
+export type PreviewProps = { facade?:import('@/lib/planner-layouts').CabinetFacade; captureRef?: {current: (()=>string|null)|null}; buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;productView?:boolean; bays: Bay[]; width: number; height: number; depth: number; finish: string; doors: string; showDoors: boolean; shape?: string; wallB?: number; wallC?:number; selected?: number; onSelect?: (index:number,wall:Wall)=>void; view?: string; zoomed?: boolean; thumbnail?: boolean; room?:string; leftBays?:Bay[]; rightBays?:Bay[]; selectedWall?:Wall; depthB?:number; depthC?:number; wallLabels?:Partial<Record<Wall,string>>; focusWall?:Wall|null };
 
 /** Procedural floor: timber planks for rooms, plain concrete for garages. Cached per style; tiny and never disposed. */
 const floorCache = new Map<string, THREE.CanvasTexture>();
@@ -82,6 +82,7 @@ export function WardrobePreview(props: PreviewProps) {
     const mat=(color:string,roughness=.6,metalness=0)=>{const m=new THREE.MeshStandardMaterial({color,roughness,metalness});materials.push(m);return m;};
     const board=mat(({"Classic White":"#f5f3ed","Prime Oak":"#bca07a","Walnut":"#71523c","Charcoal":"#40413c"} as Record<string,string>)[props.finish]??"#f5f3ed");
     const wall=mat(style==="garage"?"#c3c6c2":style==="pantry"?"#e0dacb":"#c9bfad"), floor=mat("#ffffff",.7), metal=mat("#a6aaa7",.22,.85), highlight=mat("#778465",.5);
+    const handleMaterial=props.facade?.handles==='black'?mat('#242424',.45):metal;
     const mirror=mat("#c6d2d5",.08,.9); mirror.envMapIntensity=1.5; const frame=mat("#4d5254",.35,.8);
     const textures:THREE.Texture[]=[];
     {
@@ -206,7 +207,7 @@ export function WardrobePreview(props: PreviewProps) {
       let doorLeft=-W/2+.008;
       for(let i=0;i<n;i++) {
         const pw=hinged?hingedWidths[i]:(W+.02*(n-1))/n, x=hinged?doorLeft+pw/2:-W/2+pw/2+i*(pw-.02),z=(props.room==="Build-out"?D+.02:D+.1)+(hinged?0:(i%2)*.025);
-        if(hinged){if(pw>.6001||props.room!=='Build-out'||props.buildOutType!=='carcass')continue;const dh=storageTop(props.height)/1000-.1;box(group,x,.1+dh/2,z,pw-.003,dh-.003,.02,board);box(group,x+pw/2-.055,.1+dh/2,z+.025,.015,.18,.025,metal);doorLeft+=pw;continue;}
+        if(hinged){if(pw>.6001||props.room!=='Build-out'||props.buildOutType!=='carcass')continue;const dh=storageTop(props.height)/1000-.1;box(group,x,.1+dh/2,z,pw-.003,dh-.003,.02,props.facade?.mirrorCentre&&i===Math.floor(n/2)?mirror:board);box(group,i===n-1?x-pw/2+.055:x+pw/2-.055,.1+dh/2,z+.025,.015,.18,.025,handleMaterial);doorLeft+=pw;continue;}
         box(group,x,H/2,z,pw-.02,H-.04,.02,props.doors==="Mirrored sliding"?mirror:props.doors==="Timber-look sliding"?timber:board);
         box(group,x,H-.01,z,pw,.02,.04,frame);box(group,x,.01,z,pw,.02,.04,frame);
         box(group,x-pw/2+.009,H/2,z,.018,H,.04,frame);box(group,x+pw/2-.009,H/2,z,.018,H,.04,frame);
@@ -269,7 +270,7 @@ export function WardrobePreview(props: PreviewProps) {
     controls.update();draw();
     const redraw=()=>draw();controls.addEventListener("change",redraw);
     return ()=>{if(props.captureRef)props.captureRef.current=null;if(!props.thumbnail)cameraMemory.current={key:cameraKey,position:camera.position.clone(),target:controls.target.clone()};observer.disconnect();controls.removeEventListener("change",redraw);tags.forEach((t)=>t.el.remove());controls.dispose();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",click);scene.traverse(o=>{if(o instanceof THREE.Mesh || o instanceof THREE.Line)o.geometry.dispose();});materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());sun.shadow.map?.dispose();};
-  },[visible,props.buildOutType,props.upperShelves,props.upperShelfWidth,props.productView,props.bays,props.width,props.height,props.depth,props.depthB,props.depthC,props.finish,props.doors,props.showDoors,props.shape,props.wallB,props.wallC,props.selected,props.view,props.zoomed,props.thumbnail,props.room,props.leftBays,props.rightBays,props.selectedWall,labelKey]);
+  },[visible,props.facade,props.buildOutType,props.upperShelves,props.upperShelfWidth,props.productView,props.bays,props.width,props.height,props.depth,props.depthB,props.depthC,props.finish,props.doors,props.showDoors,props.shape,props.wallB,props.wallC,props.selected,props.view,props.zoomed,props.thumbnail,props.room,props.leftBays,props.rightBays,props.selectedWall,labelKey]);
   useEffect(()=>{focusRef.current=props.focusWall??null;host.current?.querySelectorAll<HTMLElement>(".wall-tag").forEach((n)=>n.classList.toggle("hl",n.dataset.wall===props.focusWall));},[props.focusWall]);
   return <div ref={host} className={props.thumbnail?"wardrobe-render wardrobe-thumbnail":"wardrobe-render"} role="img" aria-label={`Interactive ${props.shape??"Straight"} wardrobe with ${props.bays.length} sections in ${props.finish}`}>{unavailable&&<p className="render-unavailable">The 3D preview needs WebGL. You can still choose and save your layout below.</p>}</div>;
 }

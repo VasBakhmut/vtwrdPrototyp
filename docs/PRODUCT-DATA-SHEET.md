@@ -25,7 +25,7 @@ Please read the tables and say what is wrong. Prices are AUD including GST. "Ins
 | VT-11 | More room to hang | Built-in | 2400 mm wide | 3 sections, 5 hanging rails | $197.74 | $697.74 |
 | VT-09 | Compact drawer & hanging | Built-in | 1500 mm wide | 2 sections, 2 rails, 4 drawers | $398.89 | $898.89 |
 | VT-08 | Boxes & equipment | Garage | 2400 mm wide | 3 sections, 9 shelves | $408.72 | $908.72 |
-| VT-12 | One-wall pantry | Pantry | 1800 mm wide | 2 sections, 11 shelves | $416.05 | $916.05 |
+| VT-12 | One-wall pantry | Pantry | 1800 mm wide | 2 sections, 10 internal shelves + continuous top | $384.65 | $884.65 |
 | VT-01 | Everyday built-in | Built-in | 2400 mm wide | 3 sections, 3 rails, 4 drawers | $437.37 | $937.37 |
 | VT-02 | A niche for shoes & clothes | Built-in | 1500 mm wide | 2 sections, 1 rail, 4 drawers | $470.05 | $970.05 |
 | VT-03 | One-wall dressing space | Walk-in | 2400 mm wide | 3 sections, 2 rails, 4 drawers | $573.10 | $1,073.10 |

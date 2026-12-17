@@ -61,10 +61,10 @@ const PACKAGE_EXTRA_IMAGES: Record<string, {src:string;alt:string}[]> = {
 // Supply-only public retail cents, GST included. Recalculate offline with scripts/catalog-costing.cjs
 // whenever a template changes. Supplier inputs and the private breakdown stay outside frontend.
 const PACKAGE_BASE: Record<string, number> = {
-  'builtin-everyday':43737, 'niche-shoes':47005, 'walkin-straight':57310,
-  'walkin-l':89531, 'walkin-u':140474, 'pantry-l':93716, 'pantry-u':145594,
-  garage:40872, 'builtin-compact':39889, 'builtin-shared':82577,
-  'builtin-hanging':19774, 'pantry-straight':41605,
+  'builtin-everyday':41094, 'niche-shoes':44101, 'walkin-straight':56728,
+  'walkin-l':86321, 'walkin-u':132176, 'pantry-l':86129, 'pantry-u':125034,
+  garage:39795, 'builtin-compact':37656, 'builtin-shared':77001,
+  'builtin-hanging':18929, 'pantry-straight':38465,
 };
 
 export const products: Product[] = [

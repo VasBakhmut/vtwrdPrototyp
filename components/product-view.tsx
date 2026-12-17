@@ -116,7 +116,7 @@ export function ProductView({ productId, highlights, quoteHref, planHref, design
           <em className="pv-status"><i aria-hidden /> Made to order · {LEAD_TIME}</em>
         </div>
         <p className="pv-summary">{product.summary}</p>
-        {product.kind === 'package' && <p className="pv-note">{product.category.startsWith('Freestanding')?'Complete cabinet and selected hinged facade are quoted together. Standard installation is $500 including metro delivery; delivery without installation is $99. The 3D planner shows the internal layout with plain fronts, not the decorative facade or handle finish.':'Supply-only price for this white interior, including standard rails and small fixings. Doors, delivery and installation are separate. Custom changes are quoted separately.'}</p>}
+        {product.kind === 'package' && <p className="pv-note">{product.category.startsWith('Freestanding')?'Complete cabinet and selected hinged facade are quoted together. Standard installation is $500 including metro delivery; delivery without installation is $99. The 3D planner shows the internal layout and the selected hinged facade and handle colour.':'Supply-only price for this white interior, including standard rails and small fixings. Doors, delivery and installation are separate. Custom changes are quoted separately.'}</p>}
 
         {measure && <div className="pv-measure" ref={optionsRef}>
           <h2>Opening size</h2>

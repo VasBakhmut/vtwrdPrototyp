@@ -19,7 +19,7 @@ export function LayoutEditor({design,wall,onWall,selected,onSelect,onChange,onBu
   const makeBay=(kind:BayKind):Bay=>replaceBay(kind,design.room);
   const layouts=useMemo(()=>presetsForRoom(design.room).map(p=>({...p,originalCount:p.bays.length,bays:presetForWidth(p,width,design.room)})),[design.room,width]);
   const apply=(next:Bay[],name="Your custom layout")=>onChange({[wall==="back"?"bays":wall==="left"?"leftBays":"rightBays"]:next,layout:name});
-  const edit=(patch:Partial<Bay>)=>apply(bays.map((b,i)=>i===current?{...b,...patch}:b));
+  const edit=(patch:Partial<Bay>)=>apply(bays.map((b,i)=>i===current?{...b,...patch,...(patch.shelves!==undefined||patch.spacing!==undefined?{shelfLevelsMm:undefined}:{})}:b));
   const move=(delta:number)=>{const to=current+delta;if(to<0||to>=bays.length)return;const next=[...bays];[next[current],next[to]]=[next[to],next[current]];apply(next);onSelect(to);};
   const insertAt=(index:number,kind:BayKind)=>{const next=[...bays.slice(0,index),makeBay(kind),...bays.slice(index)];if(!layoutFits(next,width))return;apply(next);onSelect(index);setInserting(null);};
   const sectionBays=useMemo(()=>bay?[{...bay}]:[],[bay]);

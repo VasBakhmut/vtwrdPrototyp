@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-17",
+  "scope": "All 15 ready-layout primary images and the More room to hang alternate image visually inspected against template data. Visual correspondence is not a manufacturing approval.",
+  "oneWallPantry": {
+    "status": "corrected",
+    "imageUnchanged": true,
+    "widthMm": 1800,
+    "topShelfMm": 1800,
+    "leftShelfElevationsMm": [50, 300, 550, 850, 1150, 1450],
+    "rightShelfElevationsMm": [550, 850, 1150, 1450],
+    "internalShelfPieces": 10,
+    "topShelfPieces": 1,
+    "retailInclGst": 384.65,
+    "limitations": "Elevations are design-reference choices based on the image, not measured dimensions. Opening trim above the storage is treated as room architecture, not an additional supplied cabinet top. Wall fixing and recessed support details still require site/manufacturing approval."
+  },
+  "otherProducts": [
+    {"id":"builtin-everyday","status":"mismatch","finding":"Photo has one intermediate shelf above the drawer cap; template has two plus a separately counted cap."},
+    {"id":"niche-shoes","status":"mismatch","finding":"Photo has two intermediate shelves above the drawer cap; template has three plus cap. Hanging and two low shoe shelves match in count."},
+    {"id":"walkin-straight","status":"mismatch","finding":"Shelf bay and double hanging match in count; drawer tower photo has one intermediate shelf above cap versus two in the template."},
+    {"id":"walkin-l","status":"mismatch","finding":"Photo back wall starts with long hanging; template starts with double hanging. Drawer shelf counts also need reconciliation with the separately rendered cap."},
+    {"id":"walkin-u","status":"mismatch","finding":"Back-wall four-section order matches. Drawer towers have one intermediate shelf above cap in photo versus two in template. Side runs are partly obscured; do not certify unseen detail."},
+    {"id":"pantry-l","status":"mismatch","finding":"Photo shows two left-return bays; template left run contains three. Back wall has three six-shelf bays; levels and low shelf heights need a dedicated photo specification."},
+    {"id":"pantry-u","status":"mismatch","finding":"Photo back shelves have aligned common levels, with one additional low shelf in left bay. Generic template has 6/5/5 independently spaced shelves and three bays on each return; visible photo suggests two per return."},
+    {"id":"garage","status":"count-match","finding":"Three bays with three shelves each and taller bottom space agree. Exact elevations and side-support depth are not verifiable from the image."},
+    {"id":"builtin-compact","status":"mismatch","finding":"Photo shows one intermediate drawer-tower shelf above cap; template has two plus cap."},
+    {"id":"builtin-shared","status":"mismatch","finding":"Two drawer towers and two double-hanging bays match, but each photo tower has one intermediate shelf above cap versus two in the template."},
+    {"id":"builtin-hanging","status":"count-match","finding":"Both gallery views show long/double/double: three sections and five rails. No shelves or drawers to reconcile; exact fixing geometry remains illustrative."},
+    {"id":"freestanding-classic","status":"interior-not-visible","finding":"Three hinged leaves and plinth match externally. Closed doors do not establish that the internal template is correct."},
+    {"id":"freestanding-black-handles","status":"interior-not-visible","finding":"Three hinged leaves and plinth match externally. Handle finish is photo-only; closed doors hide the internal layout."},
+    {"id":"freestanding-mirror","status":"facade-mismatch","finding":"Photo has a mirrored centre hinged leaf. Shared planner currently renders plain hinged fronts; product description discloses this. Interior cannot be checked through closed doors."}
+  ],
+  "pricingAudit": "Existing offline catalogue-costing test fails on builtin-everyday: stored retail 437.37 versus current parts-based 425.08. Other existing prices require reconciliation after photo specifications are settled. Only One-wall pantry retail was updated in this change."
+}

@@ -55,6 +55,9 @@
 @media(max-width:700px){.suburb-example{grid-template-columns:minmax(0,1fr);gap:0}.suburb-example figure{min-height:230px}.suburb-example>div{padding:1.1rem 1.1rem 1.3rem}}
 .suburb-example .text-link{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .doc-body li+li{margin-top:.55rem}
-.footer-directory .footer-credit{grid-column:1/-1;margin:0;padding-top:14px;text-align:center;font-size:.72rem;letter-spacing:.04em;opacity:.55}
+.footer-directory .footer-base{grid-column:1/-1}
+.footer-directory .footer-credit{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:14px;text-align:center;font-size:.72rem;letter-spacing:.04em}
+.footer-directory .footer-credit span{opacity:.7}
+.footer-directory .footer-credit p{margin:0;opacity:.55}
 .footer-directory .footer-credit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .footer-directory .footer-credit a:hover,.footer-directory .footer-credit a:focus-visible{opacity:1}

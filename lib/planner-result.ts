@@ -59,7 +59,7 @@ export function buildPlannerResult(input:Design){
   if(!isOpenRoom(design.room)&&design.doors!=='Open wardrobe'){
     if(design.doors==='Hinged'){
       if(!hingedFits(design))issues.push('Hinged layout invalid: each leaf needs a structural bay no wider than 600 mm including its divider.');
-      else bayWidths(design.bays,design.width).forEach((width,i)=>parts.push({id:`hinged-${i+1}`,wall:'back',section:i+1,kind:'door-panel',quantity:1,lengthMm:width+13,depthMm:topHeight-103,note:'One leaf per bay above 100 mm kicker. Hinge clearance, overlay and final deductions require confirmation.'}));
+      else bayWidths(design.bays,design.width).forEach((width,i)=>parts.push({id:`hinged-${i+1}`,wall:'back',section:i+1,kind:'door-panel',quantity:1,lengthMm:width+13,depthMm:topHeight-103,note:`${design.facade?.mirrorCentre&&i===Math.floor(design.bays.length/2)?'Mirror-faced':'Plain white'} hinged leaf; ${design.facade?.handles??'silver'} handle. One leaf per bay above 100 mm kicker. Hinge clearance, overlay and final deductions require confirmation.`}));
       issues.push('Hinged hardware, drawer pull-out clearance, backing and kicker require a manufacturing review; no drawer spans a divider.');
     }
     else{

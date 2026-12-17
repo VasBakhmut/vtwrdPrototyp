@@ -1,7 +1,7 @@
 export type BayKind = "double" | "long" | "drawers" | "shelves" | "shoes" | "hanging-shoes" | "hanging-drawers" | "low-shoes";
 export type ShelfSpacing = "even" | "tall-bottom" | "tall-middle";
 /** `width` is an optional custom clear width (mm) for a non-drawer section; without it the section shares the leftover space. */
-export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing; width?: number; drawerWidth?:458|508|608 };
+export type Bay = { kind: BayKind; shelves: number; spacing?: ShelfSpacing; width?: number; drawerWidth?:458|508|608; shelfLevelsMm?:number[] };
 export const DRAWER_WIDTHS=[458,508,608] as const;
 export function drawerOuterWidth(b:Bay){return b.drawerWidth??508;}
 export function drawerClearWidth(b:Bay){return drawerOuterWidth(b)-32;}
@@ -58,6 +58,7 @@ export function uprightDepth(bays:Bay[],room:string,y:number,depth:number):numbe
 export function validBay(value:unknown,room?:string):value is Bay{
   if(!value||typeof value!=="object")return false;
   const b=value as Bay;
+  if(b.shelfLevelsMm!==undefined&&(!Array.isArray(b.shelfLevelsMm)||b.kind!=="shelves"||b.shelfLevelsMm.length!==b.shelves||!b.shelfLevelsMm.every((h,i,a)=>Number.isFinite(h)&&h>=16&&h<STORAGE_TOP-16&&(i===0||h-a[i-1]>=32))))return false;
   return Object.hasOwn(bayNames,b.kind)&&(!room||kindsForRoom(room).includes(b.kind))&&Number.isInteger(b.shelves)&&b.shelves>=0&&b.shelves<=maxShelves(b.kind)&&(b.drawerWidth===undefined||(hasDrawers(b.kind)&&DRAWER_WIDTHS.includes(b.drawerWidth)))&&(b.spacing===undefined||["even","tall-bottom","tall-middle"].includes(b.spacing))&&(b.width===undefined||(!hasDrawers(b.kind)&&Number.isFinite(b.width)&&b.width>=bayMinWidth(b)&&b.width<=BAY_MAX_WIDTH));
 }
 export function supportDepth(depth:number){return Math.min(290,depth);}
@@ -85,6 +86,10 @@ export function defaultRoomBay(room:string): Bay { const style=storageStyle(room
 // layout preference, not a load-bearing claim. Snap to the confirmed 50 mm pitch.
 export function shelfLevels(bay:Bay,height:number): number[] {
   if(!Number.isFinite(height)||bay.shelves<=0||maxShelves(bay.kind)===0)return [];
+  // Photographic packages retain a shared set of elevations across bays.
+  // Other presets retain their existing spacing calculation. Low openings scale
+  // the reference elevations together, so aligned shelves remain aligned.
+  if(bay.shelfLevelsMm&&validBay(bay))return bay.shelfLevelsMm.map(h=>Math.round(h*Math.min(1,storageTop(height)/STORAGE_TOP)));
   if(bay.kind==="hanging-shoes"||bay.kind==="low-shoes")return Array.from({length:Math.min(3,bay.shelves)},(_,i)=>200*(i+1));
   if(bay.kind==="hanging-drawers")return [];
   const low=bay.kind==="drawers"?850:100, high=Math.max(low+200,storageTop(height)-50);
@@ -145,7 +150,8 @@ export function defaultRun(room:string,width:number): Bay[] {
 }
 /** Build-out: a cabinet that stands against a flat wall and projects into the room, with its own side panels. */
 export const BUILD_OUT={depth:600,minWidth:1000,maxWidth:3500} as const;
-export type Design={room:string;shape:string;width:number;wallB:number;wallC?:number;height:number;depth:number;depthB?:number;depthC?:number;finish:string;doors:string;layout:string;bays:Bay[];leftBays?:Bay[];rightBays?:Bay[];buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number};
+export type CabinetFacade={mirrorCentre:boolean;handles:'silver'|'black'};
+export type Design={room:string;shape:string;width:number;wallB:number;wallC?:number;height:number;depth:number;depthB?:number;depthC?:number;finish:string;doors:string;layout:string;bays:Bay[];leftBays?:Bay[];rightBays?:Bay[];buildOutType?:'bulkhead'|'carcass';upperShelves?:number;upperShelfWidth?:number;facade?:CabinetFacade};
 export function isCarcass(d:Pick<Design,'room'|'buildOutType'>){return d.room==='Build-out'&&d.buildOutType==='carcass';}
 /** One leaf per structural bay, no door joint through a drawer unit. */
 export function hingedFits(d:Design){return isCarcass(d)&&layoutFits(d.bays,d.width)&&bayWidths(d.bays,d.width).every(w=>w+16<=600);}
@@ -209,6 +215,7 @@ export function readSavedDesign(value:unknown):Design|null{
   if(!value||typeof value!=="object")return null;
   const d=value as Design;
   if(d.buildOutType!==undefined&&!['bulkhead','carcass'].includes(d.buildOutType))return null;
+  if(d.facade!==undefined&&(!d.facade||typeof d.facade.mirrorCentre!=='boolean'||!['silver','black'].includes(d.facade.handles)))return null;
   if(d.upperShelves!==undefined&&(!Number.isInteger(d.upperShelves)||d.upperShelves<0||d.upperShelves>2))return null;
   if(d.upperShelfWidth!==undefined&&(!Number.isFinite(d.upperShelfWidth)||d.upperShelfWidth<350||d.upperShelfWidth>1000))return null;
   if(d.wallC!==undefined&&(!Number.isFinite(d.wallC)||d.wallC<1000||d.wallC>6000))return null;

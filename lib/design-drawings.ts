@@ -47,6 +47,7 @@ export function elevationSvg(design: Design, wall: Wall): string {
  out+=line(x(width)-18,y(top)-8,x(width)-2,y(top)-20)+text(x(width)-12,y(top)-36,`${depth} DEEP`,9);
  out+=text(380,473,`OPENING H ${design.height} · CLEAR DEPTH ${wallDepth(design,wall)} · BOARD 16 · CLEAR SECTION WIDTHS SHOWN`,10);
  out+=text(380,491,`${carcass?'Carcass / plinth 100. ':''}Fronts omitted for interior view. Design drawing — site dimensions to be verified.`,10);
+ if(carcass&&design.facade)out+=text(380,79,`${design.facade.mirrorCentre?'CENTRE MIRROR / WHITE OUTER LEAVES':'PLAIN WHITE HINGED LEAVES'} · ${design.facade.handles.toUpperCase()} HANDLES`,10);
  return out+'</g></svg>';
 }
 export function designDrawings(design:Design){return activeWalls(design.shape).map(wall=>({wall,name:names[wall],svg:elevationSvg(design,wall)}));}
